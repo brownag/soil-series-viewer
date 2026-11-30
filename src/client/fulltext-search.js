@@ -83,6 +83,27 @@ function firstNonEmpty(...candidates) {
 }
 
 /**
+ * Resolve the Pagefind entry module against a page base URL.
+ *
+ * Dynamic `import()` resolves a relative specifier against the module that
+ * calls it, so a page-relative path such as `./pagefind/pagefind.js` breaks when
+ * the caller lives in `assets/`. Resolve it against the page instead.
+ *
+ * @param {string} baseUrl Page URL, e.g. `document.baseURI`.
+ * @returns {string|null} Absolute URL to `pagefind/pagefind.js`, or null if `baseUrl` is unusable.
+ */
+export function resolvePagefindBasePath(baseUrl) {
+  if (typeof baseUrl !== "string" || baseUrl.trim().length === 0) {
+    return null;
+  }
+  try {
+    return new URL("pagefind/pagefind.js", baseUrl).href;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Dynamically import a generated Pagefind module and call `init()` if present.
  * Returns `null` if the index is unavailable or fails to initialize.
  *

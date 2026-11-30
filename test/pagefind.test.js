@@ -5,12 +5,17 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { buildPagefindMetaHtml, runPagefind } from "../src/index/pagefind.js";
+import {
+  buildPagefindMetaHtml,
+  isMissingBinaryError,
+  runPagefind,
+} from "../src/index/pagefind.js";
 import {
   DEFAULT_UNAVAILABLE_MESSAGE,
   initFullTextSearch,
   loadPagefind,
   renderFullTextResultsHtml,
+  resolvePagefindBasePath,
   searchFullText,
 } from "../src/client/fulltext-search.js";
 
@@ -135,15 +140,25 @@ test("runPagefind supports custom runner success and missing-binary fallback wit
   await assert.rejects(() => runPagefind({ outDir: "" }), TypeError);
 });
 
-test("runPagefind default CLI runner gracefully skips when pagefind binary is unavailable", async () => {
+test("isMissingBinaryError recognizes npm canceled output from npx --no-install", () => {
+  const stderr = "npm ERR! canceled\n\nnpm ERR! A complete log of this run can be found in:";
+  assert.equal(isMissingBinaryError(new Error("Command failed"), stderr), true);
+  assert.equal(isMissingBinaryError(null, "npm ERR! canceled"), true);
+  assert.equal(isMissingBinaryError(new Error("Pagefind failed: bad input"), ""), false);
+});
+
+test("runPagefind default CLI runner never throws and reports a reason when it cannot index", async () => {
   const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "pagefind-test-"));
   try {
+    // Outcome depends on the machine: a missing binary is skipped; an installed
+    // binary that fails on an empty directory is a real failure (skipped: false).
+    // Both must return a result with a reason instead of throwing.
     const result = await runPagefind({ outDir: tmpDir });
-    // Either pagefind is installed locally (ok: true) or gracefully skipped (ok: false, skipped: true)
+    assert.equal(typeof result.ok, "boolean");
+    assert.equal(typeof result.skipped, "boolean");
     if (result.ok) {
       assert.equal(result.skipped, false);
     } else {
-      assert.equal(result.skipped, true);
       assert.ok(typeof result.reason === "string" && result.reason.length > 0);
     }
   } finally {
@@ -384,4 +399,15 @@ test("initFullTextSearch wires input, clear button, and unavailable index messag
   assert.equal(dom.inputEl.value, "");
   assert.equal(dom.resultsEl.innerHTML, "");
   ctrl.destroy();
+});
+
+test("resolvePagefindBasePath resolves the index against the page base, not the module", () => {
+  const resolved = resolvePagefindBasePath("https://example.test/soil-series-viewer/");
+  assert.equal(resolved, "https://example.test/soil-series-viewer/pagefind/pagefind.js");
+  assert.ok(!resolved.includes("/assets/"));
+
+  const nested = resolvePagefindBasePath("https://example.test/site/index.html?q=1");
+  assert.equal(nested, "https://example.test/site/pagefind/pagefind.js");
+
+  assert.equal(resolvePagefindBasePath(""), null);
 });

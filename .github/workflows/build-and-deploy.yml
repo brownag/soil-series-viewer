@@ -77,6 +77,11 @@ jobs:
       - name: Run Pagefind full-text indexing
         run: npx --yes pagefind --site dist
 
+      - name: Verify Pagefind index is in the deploy output
+        run: |
+          test -f dist/pagefind/pagefind.js
+          test -f dist/pagefind/pagefind-entry.json
+
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
 

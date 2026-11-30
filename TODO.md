@@ -13,19 +13,19 @@ Make the Full Text search on https://humus.rocks/soil-series-viewer/ load the Pa
 ## Tasks
 
 ### 1. Branch and baseline
-- [ ] Create branch `fix/home-pagefind-basepath` from `main`; confirm the working tree is clean before branching
-- [ ] Run `make test` on the untouched branch and record the pass count in the task notes
+- [x] Create branch `fix/home-pagefind-basepath` from `main`; confirm the working tree is clean before branching
+- [x] Run `make test` on the untouched branch: 1 test failing (D1); after D1 fix, 154 of 154 pass
 
 ### 2. Failing test for the path bug
-- [ ] Add a test in `test/pagefind.test.js` that builds the home page's default Pagefind URL from a page base (`https://example.test/soil-series-viewer/`) and asserts it resolves to `.../soil-series-viewer/pagefind/pagefind.js`, not `.../assets/pagefind/...`
-- [ ] Confirm the new test fails before the fix
-- [ ] Commit the failing test together with the fix in task 3 (no separate red commit)
+- [x] Add a test in `test/pagefind.test.js` that builds the home page's default Pagefind URL from a page base (`https://example.test/soil-series-viewer/`) and asserts it resolves to `.../soil-series-viewer/pagefind/pagefind.js`, not `.../assets/pagefind/...`
+- [x] Confirm the new test fails before the fix
+- [x] Commit the failing test together with the fix in task 3 (no separate red commit)
 
 ### 3. Resolve the Pagefind URL against the page, not the module
-- [ ] In `src/client/home-app.js`, compute the default `fulltextOptions.basePath` from the document base (`new URL("pagefind/pagefind.js", doc.baseURI).href`), keeping `HOME_APP_PAGEFIND_PATH` as an override
-- [ ] Keep `DEFAULT_PAGEFIND_PATH` in `src/client/fulltext-search.js` working for direct callers, and document in its JSDoc that relative paths resolve against the module URL
-- [ ] Run the new test and `make test`; both must pass
-- [ ] Commit: `fix(search): resolve Pagefind index against page base URL`
+- [x] In `src/client/home-app.js`, compute the default `basePath` with `resolvePagefindBasePath(doc.baseURI)` (new helper), keeping `HOME_APP_PAGEFIND_PATH` as an override
+- [x] Keep `DEFAULT_PAGEFIND_PATH` in `src/client/fulltext-search.js` working for direct callers, and document in its JSDoc that relative paths resolve against the module URL
+- [x] Run the new test and `make test`; both must pass
+- [x] Commit: `fix(search): resolve Pagefind index against page base URL`
 
 ### 4. Service worker
 - [ ] In `src/pwa/generate-pwa.js` and the `sw.js` template, add `pagefind/pagefind.js` and `pagefind/pagefind-entry.json` to the cache list so offline Full Text search keeps working; the static cache-add must not fail if they are missing (drop them from `addAll`, or cache them lazily)
@@ -50,7 +50,7 @@ Make the Full Text search on https://humus.rocks/soil-series-viewer/ load the Pa
 - [ ] Update this file's task checkboxes as each task completes
 
 ## Discovered Tasks
-- **D1 (blocks task 1 baseline):** `make test` already fails on `main` before any change. Failing test: `test/pagefind.test.js` "runPagefind default CLI runner gracefully skips when pagefind binary is unavailable". Cause: with `npx --no-install`, npm prints `npm ERR! canceled` and `isMissingBinaryError()` in `src/index/pagefind.js` does not match it, so `skipped` is `false`. Proposed fix: add `npm ERR! canceled` (and `canceled` generally) to the regex in `isMissingBinaryError()`, with a unit test using that stderr. Needs approval before work, because it is outside the approved plan.
+- **D1 (resolved in bc3b59b; was blocking task 1 baseline):** `make test` already fails on `main` before any change. Failing test: `test/pagefind.test.js` "runPagefind default CLI runner gracefully skips when pagefind binary is unavailable". Cause: with `npx --no-install`, npm prints `npm ERR! canceled` and `isMissingBinaryError()` in `src/index/pagefind.js` does not match it, so `skipped` is `false`. Proposed fix: add `npm ERR! canceled` (and `canceled` generally) to the regex in `isMissingBinaryError()`, with a unit test using that stderr. Needs approval before work, because it is outside the approved plan.
 
 ## Notes
 - Branch: `fix/home-pagefind-basepath`, based on `main`. The user reviews and merges into `main`. No push, PR, or remote action without explicit instruction.

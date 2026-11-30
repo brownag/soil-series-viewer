@@ -85,18 +85,27 @@ function collectUsedKstCodes(orders) {
 }
 
 /**
- * Compute a deterministic service worker cache version from the record count
- * and a short SHA-256 digest of the sorted series keys.
+ * Compute a deterministic service worker cache version from the record count,
+ * a SHA-256 digest of the sorted series keys, and the contents of the static
+ * client scripts and stylesheets. Hashing the assets makes every front-end
+ * change bump the version, so cache-first clients fetch the new files.
  *
  * @param {Array<{ key?: string }>} records
+ * @param {{ staticFiles?: string[] }} [options]
  * @returns {string}
  */
-function computeCacheVersion(records) {
+export function computeCacheVersion(records, options = {}) {
   const hash = crypto.createHash("sha256");
   const sortedKeys = records.map((r) => String(r?.key ?? "")).sort();
   for (const key of sortedKeys) {
     hash.update(key);
     hash.update("\n");
+  }
+  for (const file of [...(options.staticFiles ?? [])].sort()) {
+    hash.update(path.basename(file));
+    hash.update("\0");
+    hash.update(fs.readFileSync(file));
+    hash.update("\0");
   }
   return `v1-${records.length}-${hash.digest("hex").slice(0, 8)}`;
 }
@@ -338,7 +347,15 @@ export async function buildSite(options = {}) {
   const shardEntries = Object.entries(stripShards);
   const homeHtml = renderHomePage({ totalCount: records.length });
   const manifestJson = buildWebManifest();
-  const swJs = buildServiceWorker({ cacheVersion: computeCacheVersion(records) });
+  const swStaticFiles = [
+    cssPath,
+    homeCssPath,
+    taxonomyCssPath,
+    ...CLIENT_ASSET_FILES.map((name) => path.join(clientDir, name)),
+  ];
+  const swJs = buildServiceWorker({
+    cacheVersion: computeCacheVersion(records, { staticFiles: swStaticFiles }),
+  });
 
   const kstCriteriaIndex = loadKstCriteriaIndex({ kstDir });
   const taxonomyTree = buildTaxonomyTree(records, {

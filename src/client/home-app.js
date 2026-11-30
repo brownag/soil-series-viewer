@@ -3,7 +3,7 @@
  * Zero Node-only imports: runs natively in browsers and `node:test`.
  */
 
-import { initFullTextSearch } from "./fulltext-search.js";
+import { initFullTextSearch, resolvePagefindBasePath } from "./fulltext-search.js";
 import { computeFacetCounts, FACET_KEY_MAP, filterSeries } from "./search-engine.js";
 import { renderStripSvg } from "./strip-svg.js";
 
@@ -308,6 +308,11 @@ export async function initHomeApp(doc = globalThis.document, env = globalThis) {
     const fulltextOptions = {};
     if (typeof env?.HOME_APP_PAGEFIND_PATH === "string" && env.HOME_APP_PAGEFIND_PATH.length > 0) {
       fulltextOptions.basePath = env.HOME_APP_PAGEFIND_PATH;
+    } else {
+      const pagefindPath = resolvePagefindBasePath(doc.baseURI);
+      if (pagefindPath) {
+        fulltextOptions.basePath = pagefindPath;
+      }
     }
     if (env?.HOME_APP_PAGEFIND !== undefined) {
       fulltextOptions.pagefind = env.HOME_APP_PAGEFIND;

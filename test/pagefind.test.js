@@ -15,6 +15,7 @@ import {
   initFullTextSearch,
   loadPagefind,
   renderFullTextResultsHtml,
+  resolvePagefindBasePath,
   searchFullText,
 } from "../src/client/fulltext-search.js";
 
@@ -395,4 +396,15 @@ test("initFullTextSearch wires input, clear button, and unavailable index messag
   assert.equal(dom.inputEl.value, "");
   assert.equal(dom.resultsEl.innerHTML, "");
   ctrl.destroy();
+});
+
+test("resolvePagefindBasePath resolves the index against the page base, not the module", () => {
+  const resolved = resolvePagefindBasePath("https://example.test/soil-series-viewer/");
+  assert.equal(resolved, "https://example.test/soil-series-viewer/pagefind/pagefind.js");
+  assert.ok(!resolved.includes("/assets/"));
+
+  const nested = resolvePagefindBasePath("https://example.test/site/index.html?q=1");
+  assert.equal(nested, "https://example.test/site/pagefind/pagefind.js");
+
+  assert.equal(resolvePagefindBasePath(""), null);
 });

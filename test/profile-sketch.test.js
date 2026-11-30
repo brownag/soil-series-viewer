@@ -15,8 +15,10 @@ test("renderProfileSketch: AMADOR renders valid SVG with accurate 10YR fills", a
   assert.equal(typeof svg, "string");
   assert.match(svg, /^<svg\b/);
   assert.match(svg, /<\/svg>$/);
-  assert.match(svg, /width="140"/);
-  assert.match(svg, /height="320"/);
+  assert.match(svg, /width="200"/);
+  // Height follows depth: 4 px per cm plus 80 px padding, between 320 and 640.
+  const amadorMaxDepth = Math.max(...records[0].horizons.map((h) => Number(h.bottom)));
+  assert.match(svg, new RegExp(`height="${Math.min(640, Math.max(320, amadorMaxDepth * 4 + 80))}"`));
 
   // AMADOR A horizon is 10YR 4/2 moist (not the old 5YR-collapsed #6e5f4d)
   const expected10YR42 = munsellToHex("10YR", 4, 2);
@@ -177,4 +179,50 @@ test("renderProfileSketch: forwards width, height, and mode options to renderSta
   assert.ok(svg.includes(`fill="${expected10YR42}"`));
   // Thumbnail mode omits the depth axis label "Depth (cm)"
   assert.ok(!svg.includes("Depth (cm)"));
+});
+
+test("renderProfileSketch: thin horizons get leader labels, thick horizons stay inside", () => {
+  const record = {
+    key: "THIN_LEADER_TEST",
+    name: "THIN_LEADER_TEST",
+    horizons: [
+      { name: "A", top: 0, bottom: 60, moist_hue: "10YR", moist_value: 4, moist_chroma: 2 },
+      // 4 cm on a 150 cm pedon at 320 px is about 6 px, below the 8 px inside-label threshold
+      { name: "Bt1", top: 60, bottom: 64, moist_hue: "10YR", moist_value: 5, moist_chroma: 4 },
+      { name: "C", top: 65, bottom: 150, moist_hue: "2.5Y", moist_value: 7, moist_chroma: 4 },
+    ],
+  };
+
+  // Pin the height so the thin horizon stays under the 8 px inside-label threshold.
+  const { svg } = renderProfileSketch(record, { height: 320 });
+
+  assert.match(svg, /class="annotation-leader"/, "expected a leader line for the thin Bt1 horizon");
+  assert.match(svg, />Bt1<\/text>/, "expected the thin horizon ID to be drawn as a leader label");
+  // Thick horizons keep their inside label and do not get a leader.
+  assert.match(svg, />A<\/text>/);
+  assert.match(svg, />C<\/text>/);
+  const leaderCount = (svg.match(/class="annotation-leader"/g) || []).length;
+  assert.equal(leaderCount, 1, "only the thin horizon should get a leader");
+});
+
+test("renderProfileSketch: sketch height scales with profile depth, minimum 320", () => {
+  const horizonsTo = (bottom) => [
+    { name: "A", top: 0, bottom: bottom / 2, moist_hue: "10YR", moist_value: 4, moist_chroma: 2 },
+    { name: "C", top: bottom / 2, bottom, moist_hue: "2.5Y", moist_value: 7, moist_chroma: 4 },
+  ];
+  const heightOf = (svg) => Number(svg.match(/<svg width="\d+" height="(\d+)"/)[1]);
+
+  const shallow = renderProfileSketch({ key: "SHALLOW", name: "SHALLOW", horizons: horizonsTo(60) }).svg;
+  const deep = renderProfileSketch({ key: "DEEP", name: "DEEP", horizons: horizonsTo(150) }).svg;
+
+  assert.equal(heightOf(shallow), 60 * 4 + 80, "60 cm profile scales to 320 px");
+  const short = renderProfileSketch({ key: "SHORT", name: "SHORT", horizons: horizonsTo(20) }).svg;
+  assert.equal(heightOf(short), 320, "shallow profiles keep the 320 px minimum");
+  assert.ok(heightOf(deep) > heightOf(shallow), "a 150 cm profile must be taller than a 60 cm one");
+  // 5 px per cm of depth plus 40 px padding top and bottom.
+  assert.equal(heightOf(deep), 640, "150 cm profile hits the 640 px cap");
+  const mid = renderProfileSketch({ key: "MID", name: "MID", horizons: horizonsTo(100) }).svg;
+  assert.equal(heightOf(mid), 100 * 4 + 80, "100 cm profile is inside the scaling region");
+  const veryDeep = renderProfileSketch({ key: "VDEEP", name: "VDEEP", horizons: horizonsTo(200) }).svg;
+  assert.equal(heightOf(veryDeep), 640, "200 cm profile stays at the 640 px cap");
 });

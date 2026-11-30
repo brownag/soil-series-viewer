@@ -13,12 +13,23 @@ import {
 } from "../lib/soil-profiles.js";
 
 export const DEFAULT_SKETCH_OPTIONS = Object.freeze({
-  width: 140,
+  // Wide enough for the right-hand leader-label column (60 px) while keeping
+  // the profile column at the same 40 px width as the previous 140 px sketch.
+  width: 200,
   height: 320,
   mode: "depth",
 });
 
 export const FALLBACK_HORIZON_COLOR = "#cccccc";
+
+// SoilProfiles.js draws an inside label only when the horizon is taller than 8 px.
+// Horizons at or below this height get a leader label instead.
+const INSIDE_LABEL_MIN_PX = 8;
+// Vertical scale: 4 px per cm of depth, capped so very deep pedons stay a readable size.
+const SKETCH_PX_PER_CM = 4;
+const SKETCH_MAX_HEIGHT_PX = 640;
+// Matches SoilProfiles.js depth-mode padding (top and bottom).
+const DEPTH_MODE_PADDING_PX = 40;
 
 /**
  * Check whether a value is a finite number.
@@ -141,12 +152,18 @@ export function renderProfileSketch(record, options = {}) {
 
   const mappedHorizons = [];
   const omittedHorizons = [];
+  const plottableDepths = [];
 
   for (const horizon of rawHorizons) {
     if (!isPlottableHorizon(horizon)) {
       omittedHorizons.push(horizon);
       continue;
     }
+    plottableDepths.push({
+      name: String(horizon.name ?? "").trim() || "?",
+      top: horizon.top,
+      bottom: horizon.bottom,
+    });
 
     const { munsellHue, munsellValue, munsellChroma } = selectHorizonMunsell(horizon);
     const mapped = mapToHorizon(
@@ -170,20 +187,39 @@ export function renderProfileSketch(record, options = {}) {
     return { svg: null, omittedHorizons };
   }
 
-  const profileId =
-    String(record.skb?.SERIES ?? record.name ?? record.key ?? "Profile").trim() ||
-    "Profile";
-  const profile = new SoilProfile(profileId, mappedHorizons);
-  const collection = new SoilProfileCollection([profile]);
-
   const {
     width = DEFAULT_SKETCH_OPTIONS.width,
-    height = DEFAULT_SKETCH_OPTIONS.height,
+    height: requestedHeight,
     mode = DEFAULT_SKETCH_OPTIONS.mode,
     ...restOptions
   } = options ?? {};
 
+  const maxDepth = Math.max(...plottableDepths.map((d) => d.bottom)) || 100;
+  // Unless the caller sets a height, grow with depth so thin horizons get room for labels.
+  const height =
+    requestedHeight ??
+    Math.min(
+      SKETCH_MAX_HEIGHT_PX,
+      Math.max(
+        DEFAULT_SKETCH_OPTIONS.height,
+        Math.ceil(maxDepth * SKETCH_PX_PER_CM + DEPTH_MODE_PADDING_PX * 2)
+      )
+    );
+
+  // Horizons too thin for an inside label get a leader label in the right-hand column.
+  const depthScale = (height - DEPTH_MODE_PADDING_PX * 2) / maxDepth;
+  const depthAnnotations = plottableDepths
+    .filter((d) => (d.bottom - d.top) * depthScale <= INSIDE_LABEL_MIN_PX)
+    .map((d) => ({ depth: [d.top, d.bottom], label: d.name, leader: true }));
+
+  const profileId =
+    String(record.skb?.SERIES ?? record.name ?? record.key ?? "Profile").trim() ||
+    "Profile";
+  const profile = new SoilProfile(profileId, mappedHorizons, undefined, {}, depthAnnotations);
+  const collection = new SoilProfileCollection([profile]);
+
   const svg = renderStaticSVG(collection, {
+    annotations: { enabled: true, position: "right", showLegend: false },
     ...restOptions,
     width,
     height,

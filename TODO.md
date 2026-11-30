@@ -50,7 +50,7 @@ Make the Full Text search on https://humus.rocks/soil-series-viewer/ load the Pa
 - [ ] Update this file's task checkboxes as each task completes
 
 ## Discovered Tasks
-(none yet)
+- **D1 (blocks task 1 baseline):** `make test` already fails on `main` before any change. Failing test: `test/pagefind.test.js` "runPagefind default CLI runner gracefully skips when pagefind binary is unavailable". Cause: with `npx --no-install`, npm prints `npm ERR! canceled` and `isMissingBinaryError()` in `src/index/pagefind.js` does not match it, so `skipped` is `false`. Proposed fix: add `npm ERR! canceled` (and `canceled` generally) to the regex in `isMissingBinaryError()`, with a unit test using that stderr. Needs approval before work, because it is outside the approved plan.
 
 ## Notes
 - Branch: `fix/home-pagefind-basepath`, based on `main`. The user reviews and merges into `main`. No push, PR, or remote action without explicit instruction.

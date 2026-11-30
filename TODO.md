@@ -35,10 +35,10 @@ Make the Full Text search on https://humus.rocks/soil-series-viewer/ load the Pa
 - [x] Commit: `fix(pwa): bump service worker cache version when static assets change` (860f95c)
 
 ### 5. Make the deploy guarantee explicit
-- [ ] In `.github/workflows/build-and-deploy.yml`, after the Pagefind step, add a guard step that fails the job if `dist/pagefind/pagefind.js` or `dist/pagefind/pagefind-entry.json` is missing
-- [ ] Extend `test/ci-workflows.test.js` to assert the guard step exists and runs after the Pagefind step
-- [ ] Run `make test`; must pass
-- [ ] Commit: `ci: fail deploy when Pagefind index is missing`
+- [x] In `.github/workflows/build-and-deploy.yml`, after the Pagefind step, add a guard step that fails the job if `dist/pagefind/pagefind.js` or `dist/pagefind/pagefind-entry.json` is missing
+- [x] Extend `test/ci-workflows.test.js` to assert the guard step exists and runs after the Pagefind step
+- [x] Run `make test`; must pass
+- [ ] Commit: `ci: fail deploy when Pagefind index is missing` (done, see git log)
 
 ### 6. Local end-to-end verification
 - [ ] Run `make build-sample` then `make pagefind` (or `npx --yes pagefind --site dist`) and confirm `dist/pagefind/pagefind.js` exists

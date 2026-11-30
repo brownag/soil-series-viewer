@@ -147,15 +147,18 @@ test("isMissingBinaryError recognizes npm canceled output from npx --no-install"
   assert.equal(isMissingBinaryError(new Error("Pagefind failed: bad input"), ""), false);
 });
 
-test("runPagefind default CLI runner gracefully skips when pagefind binary is unavailable", async () => {
+test("runPagefind default CLI runner never throws and reports a reason when it cannot index", async () => {
   const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "pagefind-test-"));
   try {
+    // Outcome depends on the machine: a missing binary is skipped; an installed
+    // binary that fails on an empty directory is a real failure (skipped: false).
+    // Both must return a result with a reason instead of throwing.
     const result = await runPagefind({ outDir: tmpDir });
-    // Either pagefind is installed locally (ok: true) or gracefully skipped (ok: false, skipped: true)
+    assert.equal(typeof result.ok, "boolean");
+    assert.equal(typeof result.skipped, "boolean");
     if (result.ok) {
       assert.equal(result.skipped, false);
     } else {
-      assert.equal(result.skipped, true);
       assert.ok(typeof result.reason === "string" && result.reason.length > 0);
     }
   } finally {

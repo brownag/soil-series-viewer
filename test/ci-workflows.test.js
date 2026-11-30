@@ -42,3 +42,17 @@ test("build-and-deploy.yml workflow configures weekly schedule, incremental cach
   assert.match(content, /actions\/upload-pages-artifact@v3/);
   assert.match(content, /actions\/deploy-pages@v4/);
 });
+
+test("build-and-deploy.yml verifies the Pagefind index before uploading Pages", () => {
+  const filePath = path.join(WORKFLOWS_DIR, "build-and-deploy.yml");
+  const content = fs.readFileSync(filePath, "utf8");
+
+  const indexStep = content.indexOf("npx --yes pagefind --site dist");
+  const guardStep = content.indexOf("Verify Pagefind index");
+  const uploadStep = content.indexOf("actions/upload-pages-artifact@v3");
+
+  assert.ok(guardStep > indexStep, "guard step must run after Pagefind indexing");
+  assert.ok(guardStep < uploadStep, "guard step must run before the Pages upload");
+  assert.match(content, /test -f dist\/pagefind\/pagefind\.js/);
+  assert.match(content, /test -f dist\/pagefind\/pagefind-entry\.json/);
+});

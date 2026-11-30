@@ -38,12 +38,12 @@ Make the Full Text search on https://humus.rocks/soil-series-viewer/ load the Pa
 - [x] In `.github/workflows/build-and-deploy.yml`, after the Pagefind step, add a guard step that fails the job if `dist/pagefind/pagefind.js` or `dist/pagefind/pagefind-entry.json` is missing
 - [x] Extend `test/ci-workflows.test.js` to assert the guard step exists and runs after the Pagefind step
 - [x] Run `make test`; must pass
-- [ ] Commit: `ci: fail deploy when Pagefind index is missing` (done, see git log)
+- [x] Commit: `ci: fail deploy when Pagefind index is missing` (a8b5c96)
 
 ### 6. Local end-to-end verification
-- [ ] Run `make build-sample` then `make pagefind` (or `npx --yes pagefind --site dist`) and confirm `dist/pagefind/pagefind.js` exists
-- [ ] Run `make serve` in the background; with a headless browser, load `http://localhost:8080/` and search for a term known to appear in a series description. Confirm results render and the browser console has no 404 for pagefind files. If no headless browser is available, state that and verify with `curl` on the served paths instead
-- [ ] Record the verification output in the task notes; no commit
+- [x] Run `make build-sample` then `make pagefind` (or `npx --yes pagefind --site dist`) and confirm `dist/pagefind/pagefind.js` exists
+- [x] Browser check via Chrome DevTools protocol on a sample build: "temperature" returns 2 matching pages (AMADOR, MT. AIRY); the page requests `/pagefind/pagefind-entry.json` and no `/assets/pagefind` request. Same probe on `main` returns "index unavailable" with a 404 on `/assets/pagefind/pagefind.js`. Note: port 8080 was occupied by another process, so tests used 8091 and 8092
+- [x] Recorded: SW `CACHE_VERSION` differs (`v1-2-24e2e3ec` fixed vs `v1-2-0e1d77a3` main); no commit needed
 
 ### 7. Pre-merge review handoff
 - [ ] Push is NOT part of this plan. Stop after the local commits and report the branch name, commit list, and test results to the user for review

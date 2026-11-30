@@ -96,7 +96,7 @@ export function buildPagefindMetaHtml(record) {
  * @param {string} [stderrText=""]
  * @returns {boolean}
  */
-function isMissingBinaryError(err, stderrText = "") {
+export function isMissingBinaryError(err, stderrText = "") {
   if (err && typeof err === "object" && err.code === "ENOENT") {
     return true;
   }
@@ -107,7 +107,7 @@ function isMissingBinaryError(err, stderrText = "") {
     .filter(Boolean)
     .join("\n");
 
-  return /canceled due to missing packages|could not determine executable|command not found|not found|missing packages|cannot find module|enoent/i.test(
+  return /canceled due to missing packages|npm err! canceled|could not determine executable|command not found|not found|missing packages|cannot find module|enoent/i.test(
     message
   );
 }

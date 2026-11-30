@@ -5,7 +5,11 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { buildPagefindMetaHtml, runPagefind } from "../src/index/pagefind.js";
+import {
+  buildPagefindMetaHtml,
+  isMissingBinaryError,
+  runPagefind,
+} from "../src/index/pagefind.js";
 import {
   DEFAULT_UNAVAILABLE_MESSAGE,
   initFullTextSearch,
@@ -133,6 +137,13 @@ test("runPagefind supports custom runner success and missing-binary fallback wit
   assert.match(nonZeroResult.reason, /missing packages/);
 
   await assert.rejects(() => runPagefind({ outDir: "" }), TypeError);
+});
+
+test("isMissingBinaryError recognizes npm canceled output from npx --no-install", () => {
+  const stderr = "npm ERR! canceled\n\nnpm ERR! A complete log of this run can be found in:";
+  assert.equal(isMissingBinaryError(new Error("Command failed"), stderr), true);
+  assert.equal(isMissingBinaryError(null, "npm ERR! canceled"), true);
+  assert.equal(isMissingBinaryError(new Error("Pagefind failed: bad input"), ""), false);
 });
 
 test("runPagefind default CLI runner gracefully skips when pagefind binary is unavailable", async () => {

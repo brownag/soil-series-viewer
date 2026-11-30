@@ -25,8 +25,9 @@ export const FALLBACK_HORIZON_COLOR = "#cccccc";
 // SoilProfiles.js draws an inside label only when the horizon is taller than 8 px.
 // Horizons at or below this height get a leader label instead.
 const INSIDE_LABEL_MIN_PX = 8;
-// Vertical scale for unlabeled-height sketches: 5 px per cm of depth.
-const SKETCH_PX_PER_CM = 5;
+// Vertical scale: 4 px per cm of depth, capped so very deep pedons stay a readable size.
+const SKETCH_PX_PER_CM = 4;
+const SKETCH_MAX_HEIGHT_PX = 640;
 // Matches SoilProfiles.js depth-mode padding (top and bottom).
 const DEPTH_MODE_PADDING_PX = 40;
 
@@ -197,9 +198,12 @@ export function renderProfileSketch(record, options = {}) {
   // Unless the caller sets a height, grow with depth so thin horizons get room for labels.
   const height =
     requestedHeight ??
-    Math.max(
-      DEFAULT_SKETCH_OPTIONS.height,
-      Math.ceil(maxDepth * SKETCH_PX_PER_CM + DEPTH_MODE_PADDING_PX * 2)
+    Math.min(
+      SKETCH_MAX_HEIGHT_PX,
+      Math.max(
+        DEFAULT_SKETCH_OPTIONS.height,
+        Math.ceil(maxDepth * SKETCH_PX_PER_CM + DEPTH_MODE_PADDING_PX * 2)
+      )
     );
 
   // Horizons too thin for an inside label get a leader label in the right-hand column.

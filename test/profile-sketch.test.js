@@ -16,9 +16,9 @@ test("renderProfileSketch: AMADOR renders valid SVG with accurate 10YR fills", a
   assert.match(svg, /^<svg\b/);
   assert.match(svg, /<\/svg>$/);
   assert.match(svg, /width="200"/);
-  // Height follows depth: 5 px per cm plus 80 px padding, never below 320.
+  // Height follows depth: 4 px per cm plus 80 px padding, between 320 and 640.
   const amadorMaxDepth = Math.max(...records[0].horizons.map((h) => Number(h.bottom)));
-  assert.match(svg, new RegExp(`height="${Math.max(320, amadorMaxDepth * 5 + 80)}"`));
+  assert.match(svg, new RegExp(`height="${Math.min(640, Math.max(320, amadorMaxDepth * 4 + 80))}"`));
 
   // AMADOR A horizon is 10YR 4/2 moist (not the old 5YR-collapsed #6e5f4d)
   const expected10YR42 = munsellToHex("10YR", 4, 2);
@@ -215,10 +215,12 @@ test("renderProfileSketch: sketch height scales with profile depth, minimum 320"
   const shallow = renderProfileSketch({ key: "SHALLOW", name: "SHALLOW", horizons: horizonsTo(60) }).svg;
   const deep = renderProfileSketch({ key: "DEEP", name: "DEEP", horizons: horizonsTo(150) }).svg;
 
-  assert.equal(heightOf(shallow), 60 * 5 + 80, "60 cm profile scales to 380 px");
+  assert.equal(heightOf(shallow), 60 * 4 + 80, "60 cm profile scales to 320 px");
   const short = renderProfileSketch({ key: "SHORT", name: "SHORT", horizons: horizonsTo(20) }).svg;
   assert.equal(heightOf(short), 320, "shallow profiles keep the 320 px minimum");
   assert.ok(heightOf(deep) > heightOf(shallow), "a 150 cm profile must be taller than a 60 cm one");
   // 5 px per cm of depth plus 40 px padding top and bottom.
-  assert.equal(heightOf(deep), 150 * 5 + 80);
+  assert.equal(heightOf(deep), 640, "150 cm profile hits the 640 px cap");
+  const veryDeep = renderProfileSketch({ key: "VDEEP", name: "VDEEP", horizons: horizonsTo(200) }).svg;
+  assert.equal(heightOf(veryDeep), 640, "200 cm profile stays at the 640 px cap");
 });

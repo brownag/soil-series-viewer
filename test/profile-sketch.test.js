@@ -15,7 +15,7 @@ test("renderProfileSketch: AMADOR renders valid SVG with accurate 10YR fills", a
   assert.equal(typeof svg, "string");
   assert.match(svg, /^<svg\b/);
   assert.match(svg, /<\/svg>$/);
-  assert.match(svg, /width="140"/);
+  assert.match(svg, /width="200"/);
   assert.match(svg, /height="320"/);
 
   // AMADOR A horizon is 10YR 4/2 moist (not the old 5YR-collapsed #6e5f4d)
@@ -177,4 +177,27 @@ test("renderProfileSketch: forwards width, height, and mode options to renderSta
   assert.ok(svg.includes(`fill="${expected10YR42}"`));
   // Thumbnail mode omits the depth axis label "Depth (cm)"
   assert.ok(!svg.includes("Depth (cm)"));
+});
+
+test("renderProfileSketch: thin horizons get leader labels, thick horizons stay inside", () => {
+  const record = {
+    key: "THIN_LEADER_TEST",
+    name: "THIN_LEADER_TEST",
+    horizons: [
+      { name: "A", top: 0, bottom: 60, moist_hue: "10YR", moist_value: 4, moist_chroma: 2 },
+      // 5 cm on a 150 cm pedon is far below the 8 px inside-label threshold
+      { name: "Bt1", top: 60, bottom: 65, moist_hue: "10YR", moist_value: 5, moist_chroma: 4 },
+      { name: "C", top: 65, bottom: 150, moist_hue: "2.5Y", moist_value: 7, moist_chroma: 4 },
+    ],
+  };
+
+  const { svg } = renderProfileSketch(record);
+
+  assert.match(svg, /class="annotation-leader"/, "expected a leader line for the thin Bt1 horizon");
+  assert.match(svg, />Bt1<\/text>/, "expected the thin horizon ID to be drawn as a leader label");
+  // Thick horizons keep their inside label and do not get a leader.
+  assert.match(svg, />A<\/text>/);
+  assert.match(svg, />C<\/text>/);
+  const leaderCount = (svg.match(/class="annotation-leader"/g) || []).length;
+  assert.equal(leaderCount, 1, "only the thin horizon should get a leader");
 });

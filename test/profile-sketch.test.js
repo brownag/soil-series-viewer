@@ -221,6 +221,8 @@ test("renderProfileSketch: sketch height scales with profile depth, minimum 320"
   assert.ok(heightOf(deep) > heightOf(shallow), "a 150 cm profile must be taller than a 60 cm one");
   // 5 px per cm of depth plus 40 px padding top and bottom.
   assert.equal(heightOf(deep), 640, "150 cm profile hits the 640 px cap");
+  const mid = renderProfileSketch({ key: "MID", name: "MID", horizons: horizonsTo(100) }).svg;
+  assert.equal(heightOf(mid), 100 * 4 + 80, "100 cm profile is inside the scaling region");
   const veryDeep = renderProfileSketch({ key: "VDEEP", name: "VDEEP", horizons: horizonsTo(200) }).svg;
   assert.equal(heightOf(veryDeep), 640, "200 cm profile stays at the 640 px cap");
 });

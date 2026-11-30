@@ -43,7 +43,7 @@ Show more horizon IDs on the series profile sketch by (a) making the sketch tall
 - [ ] Stop and report the PR URL; wait for the user to approve merge and npm publish before continuing
 
 ### 5. Upstream: publish (only after explicit user approval)
-- [ ] After the PR is merged, `git switch main` and `git merge --ff-only origin/main` in the sibling checkout
+- [ ] After the PR is merged, `git switch main`, `git fetch origin`, and `git merge --ff-only origin/main` in the sibling checkout
 - [ ] Publish `soilprofiles@0.3.1` to npm (user runs or explicitly approves the command)
 - [ ] Tag `v0.3.1` and push the tag (only after approval)
 

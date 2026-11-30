@@ -28,11 +28,11 @@ Make the Full Text search on https://humus.rocks/soil-series-viewer/ load the Pa
 - [x] Commit: `fix(search): resolve Pagefind index against page base URL`
 
 ### 4. Service worker
-- [ ] In `src/pwa/generate-pwa.js` and the `sw.js` template, add `pagefind/pagefind.js` and `pagefind/pagefind-entry.json` to the cache list so offline Full Text search keeps working; the static cache-add must not fail if they are missing (drop them from `addAll`, or cache them lazily)
-- [ ] Bump the cache version by changing the generated `CACHE_VERSION` input (the existing record-hash scheme already does this when data changes; confirm it still changes)
-- [ ] Update `test/pwa.test.js` and `test/pwa-pages.test.js` to assert the new entries
-- [ ] Run `make test`; must pass
-- [ ] Commit: `fix(pwa): cache Pagefind index for offline full-text search`
+- [x] (Adjusted, see D2) Pagefind files are not added to the precache list: `addAll` would fail install when no index exists, and the fetch handler already caches Pagefind fragments network-first once fetched
+- [x] Bump the cache version: now includes a hash of the static client JS and CSS (see D2); covered by `test/sw-cache-version.test.js`
+- [x] (Covered by D2) Update the cache-version tests
+- [x] Run `make test`; must pass
+- [x] Commit: `fix(pwa): bump service worker cache version when static assets change` (860f95c)
 
 ### 5. Make the deploy guarantee explicit
 - [ ] In `.github/workflows/build-and-deploy.yml`, after the Pagefind step, add a guard step that fails the job if `dist/pagefind/pagefind.js` or `dist/pagefind/pagefind-entry.json` is missing
@@ -50,6 +50,7 @@ Make the Full Text search on https://humus.rocks/soil-series-viewer/ load the Pa
 - [ ] Update this file's task checkboxes as each task completes
 
 ## Discovered Tasks
+- **D2 (task 4 scope):** Service worker cache is cache-first for `client/*.js`, but `CACHE_VERSION` came only from series keys, so JS fixes never reached returning visitors. Changed `computeCacheVersion` in `src/cli/build.js` to also hash the static client JS and CSS, and exported it. Pagefind files are not precached (see task 4).
 - **D1 (resolved in bc3b59b; was blocking task 1 baseline):** `make test` already fails on `main` before any change. Failing test: `test/pagefind.test.js` "runPagefind default CLI runner gracefully skips when pagefind binary is unavailable". Cause: with `npx --no-install`, npm prints `npm ERR! canceled` and `isMissingBinaryError()` in `src/index/pagefind.js` does not match it, so `skipped` is `false`. Proposed fix: add `npm ERR! canceled` (and `canceled` generally) to the regex in `isMissingBinaryError()`, with a unit test using that stderr. Needs approval before work, because it is outside the approved plan.
 
 ## Notes

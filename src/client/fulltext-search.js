@@ -104,7 +104,7 @@ export function extractSeriesKeyFromUrl(rawUrl) {
     return null;
   }
   const clean = rawUrl.split(/[?#]/)[0];
-  const match = clean.match(/\/osd\/[^/]+\/([^/]+)\.html$/i);
+  const match = clean.match(/(?:^|\/)(?:osd|OSD_Docs)\/[^/]+\/([^/]+)\.html$/i);
   if (!match) {
     return null;
   }

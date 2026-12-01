@@ -34,8 +34,10 @@ Source State: `planning/STATE_6.md` (Orchestrations 1–6 complete)
 
 - **[G15]** Hosting and URL scheme serves canonical slugs with URL rewriting for `OSD_Docs/<L>/<NAME>.html` compatibility and redirects for punctuation/casing edge cases.
   - Depends on: G2 (complete)
-- **[G18]** `SoilProfiles.js` upstream fixes update `parseOSDJson` to unwrap nested `HORIZONS` and sync vendored bundles in `soillite` and `geolibre-plugin-soillite`.
-  - Low unblocking leverage for this viewer (G1 already unwraps `HORIZONS` directly).
+- **[G18]** `SoilProfiles.js` upstream fixes:
+  - Update `parseOSDJson` to unwrap nested `HORIZONS` and sync vendored bundles in `soillite` and `geolibre-plugin-soillite`.
+  - Implement `leader: true` annotation rendering (`class="annotation-leader"` lines + vertical de-overlapping for adjacent thin horizons).
+  - Handle long "alphabet soup" horizon designations (`name.length > 5`, e.g., `2Btkqmb1`) by auto-widening `profileWidth` or suppressing inside text and routing to a right-hand leader label.
 
 ## Deferred
 

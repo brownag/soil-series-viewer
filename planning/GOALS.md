@@ -25,18 +25,12 @@ Source State: `planning/STATE_6.md` (Orchestrations 1–6 complete)
 - **[G28]** Active-filter chip bar with per-filter removal & clear-all, `.is-active` filter control states, clarified conditional count copy, and `MLRA Office` -> `Regional Office` rename — completed in Orchestration 6 (`f83b095`, `4c9441b`)
 - **[G29]** Persistent & shareable filter state (URL query params + `localStorage` fallback, `src/client/filter-state.js`) — completed in Orchestration 6 (`7cf31a1`, `4c9441b`)
 - **[G30]** Multi-valued MLRA facet filter parsed from SKB `DISTRIBUTION AND EXTENT` (`src/index/mlra-extract.js`, `search-index.js`, `search-engine.js`, `home-page.js`) — completed in Orchestration 6 (`61b29dc`, `8daa846`, `f83b095`, `4c9441b`)
+- **[G31]** Full-text OSD search wired into main gallery, facets, active-filter chips, and CSV export (`src/client/fulltext-search.js`, `src/client/home-app.js`) — completed (`7960a72`)
+- **[G32]** Configurable gallery batch size (`#home-batch-size`), `IntersectionObserver` auto-load, and RFC 4180 CSV export (`#home-export-btn`) — completed (`e3a3079`, `3f00078`)
 
 ## Circled Goal (Active)
 
-- **[G31]** Full-text OSD search integrates directly into the main Home gallery, filtering the virtualized series grid by Pagefind matching series keys so full-text queries combine seamlessly with all 13 classification/regional facets, profile strips, active-filter chips, and persistent filter state (with optional excerpt preview).
-  - Why now: Removes the cramped `<details>` drawer and 25-result pagination friction for broad OSD queries by reusing the virtualized gallery and facet engine.
-  - Exit criteria: Entering a full-text query filters the main gallery and facet counts, shows an active-filter chip, persists in URL/`localStorage`, and degrades gracefully when the Pagefind index is absent; `make test` targeted suites pass.
-  - First action: Check how Pagefind result URLs map to series keys (`osd/<L>/<KEY>.html` -> `<KEY>`) in `src/client/fulltext-search.js` and `src/client/home-app.js`.
-
-## Sequenced Goals (Dependency DAG)
-
-- **[G32]** Home gallery supports configurable batch size with auto-load on scroll (IntersectionObserver) and one-click export of currently matching series (at minimum series names as `.txt`/`.csv`, plus optional SC taxonomy/MLRA columns).
-  - Depends on: G31 (so exported results automatically include full-text + facet filtered matches)
+*(None — run `/magic-wand` to select the next bottleneck goal.)*
 
 ## Independent Backlog
 

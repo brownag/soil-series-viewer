@@ -22,7 +22,6 @@ test("enrichment integration: cross-links, QA notes, qa-report.json, and same-fa
   assert.ok(summary.qaSummary, "buildSite summary should include qaSummary");
   assert.equal(summary.qaSummary.totalRecords, 5);
   assert.ok(summary.qaSummary.recordsWithIssues > 0);
-  assert.ok(summary.qaSummary.countsByCode["SKB-2"] >= 1);
   assert.ok(summary.qaSummary.countsByCode["SKB-10"] >= 1);
 
   const [amadorHtml, auburnHtml, exchequerHtml, fryingpanHtml, qaReportRaw] =

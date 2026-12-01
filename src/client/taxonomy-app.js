@@ -149,6 +149,29 @@ export function resolveTaxonPath(tree, hashPath = "") {
  * @param {object|null|undefined} criteriaEntry
  * @returns {string}
  */
+/**
+ * Detect KST 2022 outline nesting level (0..4) from a clause prefix:
+ *   0: Key item (`A.`, `BAA.`) or taxon result line (`Gelisols, p. 189`)
+ *   1: Numbered (`1.`, `2.`)
+ *   2: Lowercase letter (`a.`, `b.`)
+ *   3: Parenthesized number (`(1)`, `(2)`)
+ *   4: Parenthesized letter (`(a)`, `(b)`)
+ *
+ * @param {string} clause
+ * @returns {number}
+ */
+export function detectClauseLevel(clause) {
+  if (typeof clause !== "string") {
+    return 0;
+  }
+  const trimmed = clause.trim();
+  if (/^\([a-z]\)\s/i.test(trimmed)) return 4;
+  if (/^\(\d+\)\s/.test(trimmed)) return 3;
+  if (/^[a-z]\.\s/.test(trimmed)) return 2;
+  if (/^\d+\.\s/.test(trimmed)) return 1;
+  return 0;
+}
+
 export function renderCriteriaHtml(criteriaEntry) {
   if (!criteriaEntry || typeof criteriaEntry !== "object") {
     return "";
@@ -191,7 +214,14 @@ export function renderCriteriaHtml(criteriaEntry) {
     clauses.length > 0
       ? [
           `  <ul class="tax-criteria-clauses">`,
-          ...clauses.map((clause) => `    <li>${escapeHtml(clause)}</li>`),
+          ...clauses.map((clause) => {
+            const level = detectClauseLevel(clause);
+            const isResult = level === 0 && /,\s*p\.\s*\d+/i.test(clause);
+            const cls = isResult
+              ? "tax-criteria-clause tax-criteria-clause-result"
+              : "tax-criteria-clause";
+            return `    <li class="${cls}" data-level="${level}">${escapeHtml(clause)}</li>`;
+          }),
           `  </ul>`,
         ].join("\n")
       : "";

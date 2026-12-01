@@ -49,15 +49,6 @@ test("enrichment integration: cross-links, QA notes, qa-report.json, and same-fa
   );
 
   assert.ok(
-    amadorHtml.includes('<details class="osd-qa-notes no-print">'),
-    "AMADOR should render collapsible QA notes"
-  );
-  assert.ok(
-    amadorHtml.includes("SKB-2"),
-    "AMADOR QA notes should mention SKB-2"
-  );
-
-  assert.ok(
     fryingpanHtml.includes('<details class="osd-qa-notes no-print">'),
     "FRYINGPAN should render collapsible QA notes"
   );

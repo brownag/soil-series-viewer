@@ -30,7 +30,8 @@ export const FACET_FIELDS = Object.freeze([
   Object.freeze({ name: "ceactcl", label: "CEC Activity Class", primary: false }),
   Object.freeze({ name: "reaction", label: "Reaction Class", primary: false }),
   Object.freeze({ name: "tempcl", label: "Temperature Class", primary: false }),
-  Object.freeze({ name: "mlraoffice", label: "MLRA Office", primary: false }),
+  Object.freeze({ name: "mlraoffice", label: "Regional Office", primary: false }),
+  Object.freeze({ name: "mlra", label: "MLRA", primary: false }),
 ]);
 
 /**
@@ -166,13 +167,14 @@ export function renderHomePage(options = {}) {
     secondaryFacetHtml,
     `            </div>`,
     `          </details>`,
-    `          <div class="facet-checkbox-row">`,
+    `          <div class="facet-checkbox-row benchmark-toggle">`,
     `            <input id="facet-benchmark" type="checkbox" name="benchmark" data-facet="benchmark">`,
     `            <label for="facet-benchmark">Benchmark series only</label>`,
     `          </div>`,
     `        </div>`,
     `      </aside>`,
     `      <main class="home-results" aria-label="Soil series gallery">`,
+    `        <div id="active-filters" class="active-filters" aria-live="polite" hidden></div>`,
     `        <div id="gallery-grid" class="gallery-grid" aria-busy="true"></div>`,
     `        <div id="home-empty-state" class="home-empty-state" hidden>No soil series match the current search and facet filters.</div>`,
     `        <div id="gallery-more-wrap" class="home-toolbar-actions" hidden>`,

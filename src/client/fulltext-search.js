@@ -92,6 +92,29 @@ function firstNonEmpty(...candidates) {
  * @param {string} baseUrl Page URL, e.g. `document.baseURI`.
  * @returns {string|null} Absolute URL to `pagefind/pagefind.js`, or null if `baseUrl` is unusable.
  */
+/**
+ * Extract the canonical series key from a Pagefind OSD URL such as
+ * `/soil-series-viewer/osd/A/AMADOR.html` -> `"AMADOR"`.
+ *
+ * @param {unknown} rawUrl
+ * @returns {string|null}
+ */
+export function extractSeriesKeyFromUrl(rawUrl) {
+  if (typeof rawUrl !== "string" || rawUrl.trim().length === 0) {
+    return null;
+  }
+  const clean = rawUrl.split(/[?#]/)[0];
+  const match = clean.match(/\/osd\/[^/]+\/([^/]+)\.html$/i);
+  if (!match) {
+    return null;
+  }
+  try {
+    return decodeURIComponent(match[1]);
+  } catch {
+    return match[1];
+  }
+}
+
 export function resolvePagefindBasePath(baseUrl) {
   if (typeof baseUrl !== "string" || baseUrl.trim().length === 0) {
     return null;
@@ -285,7 +308,9 @@ export async function initFullTextSearch(rootEl, options = {}) {
       : DEFAULT_PAGEFIND_PATH;
   const debounceMs =
     Number.isFinite(opts.debounceMs) && opts.debounceMs >= 0 ? opts.debounceMs : 200;
-  const limit = Number.isFinite(opts.limit) && opts.limit > 0 ? Math.floor(opts.limit) : 25;
+  const limit = Number.isFinite(opts.limit) && opts.limit > 0 ? Math.floor(opts.limit) : 100;
+  const onResultsChange =
+    typeof opts.onResultsChange === "function" ? opts.onResultsChange : null;
   const unavailableMessage =
     typeof opts.unavailableMessage === "string" && opts.unavailableMessage.length > 0
       ? opts.unavailableMessage
@@ -399,6 +424,16 @@ export async function initFullTextSearch(rootEl, options = {}) {
         ? `\n<div class="fulltext-more-wrap"><button type="button" class="home-clear-btn fulltext-more-btn" data-fulltext-more>Show more results (${remaining.toLocaleString("en-US")} remaining)</button></div>`
         : "";
     setResultsHtml(`${listHtml}${moreHtml}`);
+    if (onResultsChange) {
+      const keys = new Set();
+      for (const item of loadedResults) {
+        const key = extractSeriesKeyFromUrl(item?.url);
+        if (key) {
+          keys.add(key);
+        }
+      }
+      onResultsChange({ query: activeQuery, keys, total, loaded: shown });
+    }
   }
 
   async function loadMore() {
@@ -436,6 +471,9 @@ export async function initFullTextSearch(rootEl, options = {}) {
     if (!query) {
       setStatus("Enter keywords to search full OSD descriptions.");
       setResultsHtml("");
+      if (onResultsChange) {
+        onResultsChange({ query: "", keys: null, total: 0, loaded: 0 });
+      }
       return [];
     }
 
@@ -475,6 +513,9 @@ export async function initFullTextSearch(rootEl, options = {}) {
       inputEl.value = "";
     }
     setResultsHtml("");
+    if (onResultsChange) {
+      onResultsChange({ query: "", keys: null, total: 0, loaded: 0 });
+    }
     if (pfInstance === null) {
       setStatus(unavailableMessage);
     } else {

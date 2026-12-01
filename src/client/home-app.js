@@ -478,9 +478,18 @@ export async function initHomeApp(doc = globalThis.document, env = globalThis) {
     return null;
   }
 
+  let fulltextController = null;
   let fulltextPromise = null;
   if (fulltextPanel) {
-    const fulltextOptions = {};
+    const fulltextOptions = {
+      onResultsChange({ query, keys }) {
+        state.fulltextQuery = typeof query === "string" ? query : "";
+        state.fulltextKeys = keys instanceof Set ? keys : null;
+        if (state.allItems.length > 0) {
+          applyFilters({ persist: false });
+        }
+      },
+    };
     if (typeof env?.HOME_APP_PAGEFIND_PATH === "string" && env.HOME_APP_PAGEFIND_PATH.length > 0) {
       fulltextOptions.basePath = env.HOME_APP_PAGEFIND_PATH;
     } else {
@@ -495,7 +504,12 @@ export async function initHomeApp(doc = globalThis.document, env = globalThis) {
     if (typeof env?.HOME_APP_PAGEFIND_LOADER === "function") {
       fulltextOptions.loader = env.HOME_APP_PAGEFIND_LOADER;
     }
-    fulltextPromise = initFullTextSearch(fulltextPanel, fulltextOptions).catch(() => null);
+    fulltextPromise = initFullTextSearch(fulltextPanel, fulltextOptions)
+      .then((ctrl) => {
+        fulltextController = ctrl;
+        return ctrl;
+      })
+      .catch(() => null);
   }
 
   const fetchFn = typeof env?.fetch === "function" ? env.fetch.bind(env) : null;
@@ -537,6 +551,8 @@ export async function initHomeApp(doc = globalThis.document, env = globalThis) {
     filtered: [],
     renderedCount: 0,
     renderEpoch: 0,
+    fulltextQuery: "",
+    fulltextKeys: null,
   };
 
   function readActiveFacets() {
@@ -555,6 +571,21 @@ export async function initHomeApp(doc = globalThis.document, env = globalThis) {
 
   function buildActiveFilterEntries(trimmedQuery) {
     const entries = [];
+    if (state.fulltextQuery) {
+      entries.push({
+        type: "fulltext",
+        key: "fulltext",
+        label: "Full Text",
+        value: state.fulltextQuery,
+        clear() {
+          state.fulltextQuery = "";
+          state.fulltextKeys = null;
+          if (fulltextController && typeof fulltextController.clear === "function") {
+            fulltextController.clear();
+          }
+        },
+      });
+    }
     if (trimmedQuery.length > 0) {
       entries.push({
         type: "query",
@@ -732,7 +763,11 @@ export async function initHomeApp(doc = globalThis.document, env = globalThis) {
     const facets = readActiveFacets();
     const activeEntries = buildActiveFilterEntries(trimmedQuery);
 
-    state.filtered = filterSeries(state.allItems, { query: trimmedQuery, facets });
+    const baseItems =
+      state.fulltextKeys instanceof Set
+        ? state.allItems.filter((item) => state.fulltextKeys.has(item?.k))
+        : state.allItems;
+    state.filtered = filterSeries(baseItems, { query: trimmedQuery, facets });
     const counts = computeFacetCounts(state.filtered);
 
     if (statusEl) {

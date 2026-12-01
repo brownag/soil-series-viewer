@@ -15,8 +15,9 @@ help: ## Show available targets
 test: ## Run the full node:test suite
 	npm test
 
-build: ## Build the full static site into $(OUT)
+build: ## Build the full static site into $(OUT) with Pagefind
 	$(NODE) src/cli/build.js --out $(OUT)
+	$(MAKE) pagefind OUT=$(OUT)
 
 build-incremental: ## Incrementally build changed series into $(OUT)
 	$(NODE) src/cli/build.js --out $(OUT) --incremental

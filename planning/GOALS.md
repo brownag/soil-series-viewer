@@ -1,7 +1,7 @@
 # Project Goals (`planning/GOALS.md`)
 
 Last Updated: 2026-12-01
-Source State: `planning/STATE_5.md` (Orchestrations 1–5 + Pagefind/PWA follow-up complete; `make test` passing)
+Source State: `planning/STATE_6.md` (Orchestrations 1–6 complete)
 
 ## Completed Goals
 
@@ -22,22 +22,13 @@ Source State: `planning/STATE_5.md` (Orchestrations 1–5 + Pagefind/PWA follow-
 - **[G19]** Interactive horizon tooltips & profile comparison (`src/render/profile-interactive-data.js`, `src/client/profile-interactive.js`) — completed in Orchestration 5 (`0fd3bc0`, `0438e3a`, `fdca2e5`)
 - **[G20]** Offline/PWA support (`src/pwa/generate-pwa.js`, `manifest.json`, `sw.js`) — completed in Orchestration 5 (`0fd3bc0`, `0438e3a`, `fdca2e5`)
 - **[G14]** Incremental build (`--incremental`, `src/cli/incremental-cache.js`), configurable upstream paths (`src/lib/soil-profiles.js`), and GitHub Actions CI + weekly GitHub Pages deploy (`.github/workflows/{test,build-and-deploy}.yml`) — completed (`58b1b3d`, `deceece`)
+- **[G28]** Active-filter chip bar with per-filter removal & clear-all, `.is-active` filter control states, clarified conditional count copy, and `MLRA Office` -> `Regional Office` rename — completed in Orchestration 6 (`f83b095`, `4c9441b`)
+- **[G29]** Persistent & shareable filter state (URL query params + `localStorage` fallback, `src/client/filter-state.js`) — completed in Orchestration 6 (`7cf31a1`, `4c9441b`)
+- **[G30]** Multi-valued MLRA facet filter parsed from SKB `DISTRIBUTION AND EXTENT` (`src/index/mlra-extract.js`, `search-index.js`, `search-engine.js`, `home-page.js`) — completed in Orchestration 6 (`61b29dc`, `8daa846`, `f83b095`, `4c9441b`)
 
 ## Circled Goal (Active)
 
-- **[G28]** Home page clearly shows active filters as removable chips with a "Clear all" control, distinguishes filtered vs. total counts (clarifying conditional facet counts), highlights active filter controls, and labels `mlraoffice` as **"Regional Office"** instead of "MLRA Office".
-  - Why now: Unblocks `G29` (persisted filters without clear active-filter visibility worsen count confusion) and `G30` (renaming `MLRA Office` -> `Regional Office` prevents collision with the new MLRA facet).
-  - Exit criteria: Active-filter chip bar with per-filter removal and clear-all works; filtered vs. total count messaging is explicit; `Regional Office` label replaces `MLRA Office`; `make test` passes.
-  - First action: Inspect `src/render/home-page.js` and `src/client/home-app.js` around facet rendering and count updates to design the active-filter bar contract.
-
-## Sequenced Goals (Dependency DAG)
-
-### Filtering Enhancements
-
-- **[G29]** Persistent & shareable filter state restores active search query and facet selections across reloads/navigation (via URL query parameters and/or `localStorage`) so users do not have to re-do filters repeatedly.
-  - Depends on: G28
-- **[G30]** MLRA facet filter extracts multi-valued MLRA codes from SKB `DISTRIBUTION AND EXTENT` into `data/search-index.json` and filters/counts by MLRA alongside Regional Office in the home page search engine.
-  - Depends on: G28
+*(None — run `/magic-wand` to select the next bottleneck goal.)*
 
 ## Independent Backlog
 

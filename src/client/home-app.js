@@ -184,6 +184,56 @@ export function computeNextWindow(total, renderedCount, batchSize = DEFAULT_BATC
  * @param {string} [selectedValue=""]
  * @returns {Array<{ value: string, label: string, count: number, selected: boolean }>}
  */
+function escapeCsvCell(value) {
+  const str = value === null || value === undefined ? "" : String(value);
+  if (/[",\r\n]/.test(str)) {
+    return `"${str.replace(/"/g, '""')}"`;
+  }
+  return str;
+}
+
+/**
+ * Format filtered search-index items as an RFC 4180 CSV string.
+ *
+ * @param {Array<Record<string, unknown>>} items
+ * @returns {string}
+ */
+export function formatSeriesCsv(items) {
+  const header = [
+    "series",
+    "status",
+    "order",
+    "suborder",
+    "grtgroup",
+    "subgrp",
+    "state",
+    "regional_office",
+    "mlra",
+    "benchmark",
+  ].join(",");
+  if (!Array.isArray(items) || items.length === 0) {
+    return `${header}\n`;
+  }
+  const rows = items.map((item) => {
+    const mlra = Array.isArray(item?.m) ? item.m.join(";") : "";
+    return [
+      item?.n ?? item?.k ?? "",
+      item?.s ?? "",
+      item?.o ?? "",
+      item?.so ?? "",
+      item?.gg ?? "",
+      item?.sg ?? "",
+      item?.st ?? "",
+      item?.mo ?? "",
+      mlra,
+      item?.bm ? "TRUE" : "FALSE",
+    ]
+      .map(escapeCsvCell)
+      .join(",");
+  });
+  return `${header}\n${rows.join("\n")}\n`;
+}
+
 export function buildFacetOptions(values, counts = {}, selectedValue = "") {
   const ordered = Array.isArray(values) ? [...values] : [];
   if (selectedValue && !ordered.includes(selectedValue)) {
@@ -414,6 +464,7 @@ export async function initHomeApp(doc = globalThis.document, env = globalThis) {
   const searchInput = doc.getElementById("series-search");
   const statusEl = doc.getElementById("home-status");
   const batchSizeSelect = doc.getElementById("home-batch-size");
+  const exportBtn = doc.getElementById("home-export-btn");
   const clearBtn = doc.getElementById("home-clear-btn");
   const activeFiltersEl = doc.getElementById("active-filters");
   const galleryGrid = doc.getElementById("gallery-grid");
@@ -783,6 +834,28 @@ export async function initHomeApp(doc = globalThis.document, env = globalThis) {
   };
   if (batchSizeSelect && typeof batchSizeSelect.addEventListener === "function") {
     batchSizeSelect.addEventListener("change", onBatchSizeChange);
+  }
+  const onExportClick = () => {
+    const csv = formatSeriesCsv(state.filtered);
+    const BlobCtor = env?.Blob ?? globalThis.Blob;
+    const UrlApi = env?.URL ?? globalThis.URL;
+    if (typeof BlobCtor !== "function" || typeof UrlApi?.createObjectURL !== "function") {
+      return;
+    }
+    const blob = new BlobCtor([csv], { type: "text/csv;charset=utf-8" });
+    const url = UrlApi.createObjectURL(blob);
+    const link = doc.createElement("a");
+    link.href = url;
+    link.download = "soil-series-export.csv";
+    if (typeof link.click === "function") {
+      link.click();
+    }
+    if (typeof UrlApi.revokeObjectURL === "function") {
+      UrlApi.revokeObjectURL(url);
+    }
+  };
+  if (exportBtn && typeof exportBtn.addEventListener === "function") {
+    exportBtn.addEventListener("click", onExportClick);
   }
   if (loadMoreBtn) {
     loadMoreBtn.addEventListener("click", renderNextBatch);

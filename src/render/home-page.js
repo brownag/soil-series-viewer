@@ -142,6 +142,7 @@ export function renderHomePage(options = {}) {
     `          <option value="240">240</option>`,
     `          <option value="500">500</option>`,
     `        </select>`,
+    `        <button id="home-export-btn" class="home-clear-btn" type="button">Export CSV</button>`,
     `        <button id="home-clear-btn" class="home-clear-btn" type="button">Clear filters</button>`,
     `      </div>`,
     `    </section>`,

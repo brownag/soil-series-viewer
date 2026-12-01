@@ -590,6 +590,8 @@ export async function initHomeApp(doc = globalThis.document, env = globalThis) {
           state.fulltextLoaded = 0;
           if (fulltextController && typeof fulltextController.clear === "function") {
             fulltextController.clear();
+          } else if (fulltextPromise) {
+            fulltextPromise.then((ctrl) => ctrl?.clear?.());
           }
         },
       });
@@ -841,6 +843,8 @@ export async function initHomeApp(doc = globalThis.document, env = globalThis) {
     state.fulltextLoaded = 0;
     if (fulltextController && typeof fulltextController.clear === "function") {
       fulltextController.clear();
+    } else if (fulltextPromise) {
+      fulltextPromise.then((ctrl) => ctrl?.clear?.());
     }
     clearFilterState(storageOptions);
     applyFilters({ persist: false });

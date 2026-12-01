@@ -33,6 +33,11 @@ Source State: `planning/STATE_6.md` (Orchestrations 1–6 complete)
   - Exit criteria: Entering a full-text query filters the main gallery and facet counts, shows an active-filter chip, persists in URL/`localStorage`, and degrades gracefully when the Pagefind index is absent; `make test` targeted suites pass.
   - First action: Check how Pagefind result URLs map to series keys (`osd/<L>/<KEY>.html` -> `<KEY>`) in `src/client/fulltext-search.js` and `src/client/home-app.js`.
 
+## Sequenced Goals (Dependency DAG)
+
+- **[G32]** Home gallery supports configurable batch size with auto-load on scroll (IntersectionObserver) and one-click export of currently matching series (at minimum series names as `.txt`/`.csv`, plus optional SC taxonomy/MLRA columns).
+  - Depends on: G31 (so exported results automatically include full-text + facet filtered matches)
+
 ## Independent Backlog
 
 - **[G15]** Hosting and URL scheme serves canonical slugs with URL rewriting for `OSD_Docs/<L>/<NAME>.html` compatibility and redirects for punctuation/casing edge cases.

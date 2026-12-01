@@ -19,19 +19,19 @@ const HTML_ESCAPE_MAP = {
  * `src/client/search-engine.js`.
  */
 export const FACET_FIELDS = Object.freeze([
-  Object.freeze({ name: "status", label: "Series Status", primary: true }),
-  Object.freeze({ name: "order", label: "Taxonomic Order", primary: true }),
-  Object.freeze({ name: "suborder", label: "Suborder", primary: true }),
-  Object.freeze({ name: "grtgroup", label: "Great Group", primary: true }),
-  Object.freeze({ name: "subgrp", label: "Subgroup", primary: true }),
-  Object.freeze({ name: "state", label: "State / Area", primary: true }),
-  Object.freeze({ name: "partsize", label: "Particle Size", primary: false }),
-  Object.freeze({ name: "minalogy", label: "Mineralogy", primary: false }),
-  Object.freeze({ name: "ceactcl", label: "CEC Activity Class", primary: false }),
-  Object.freeze({ name: "reaction", label: "Reaction Class", primary: false }),
-  Object.freeze({ name: "tempcl", label: "Temperature Class", primary: false }),
-  Object.freeze({ name: "mlraoffice", label: "Regional Office", primary: false }),
-  Object.freeze({ name: "mlra", label: "MLRA", primary: false }),
+  Object.freeze({ name: "status", label: "Series Status", group: "primary", primary: true }),
+  Object.freeze({ name: "order", label: "Taxonomic Order", group: "primary", primary: true }),
+  Object.freeze({ name: "suborder", label: "Suborder", group: "primary", primary: true }),
+  Object.freeze({ name: "grtgroup", label: "Great Group", group: "primary", primary: true }),
+  Object.freeze({ name: "subgrp", label: "Subgroup", group: "primary", primary: true }),
+  Object.freeze({ name: "partsize", label: "Particle Size", group: "family", primary: false }),
+  Object.freeze({ name: "minalogy", label: "Mineralogy", group: "family", primary: false }),
+  Object.freeze({ name: "ceactcl", label: "CEC Activity Class", group: "family", primary: false }),
+  Object.freeze({ name: "reaction", label: "Reaction Class", group: "family", primary: false }),
+  Object.freeze({ name: "tempcl", label: "Temperature Class", group: "family", primary: false }),
+  Object.freeze({ name: "state", label: "State / Area", group: "regional", primary: false }),
+  Object.freeze({ name: "mlraoffice", label: "Regional Office", group: "regional", primary: false }),
+  Object.freeze({ name: "mlra", label: "MLRA", group: "regional", primary: false }),
 ]);
 
 /**
@@ -80,16 +80,19 @@ export function renderHomePage(options = {}) {
     opts.title ?? "Official Soil Series Descriptions & Series Classification";
   const subtitle =
     opts.subtitle ??
-    "USDA-NRCS Soil Series Viewer — Search by series name or filter by Soil Classification taxonomy.";
+    "USDA-NRCS Soil Series Viewer — Search by series name or filter by series classification.";
   const initialStatus =
     typeof opts.totalCount === "number" && Number.isFinite(opts.totalCount)
       ? `Loading ${opts.totalCount.toLocaleString("en-US")} series...`
       : "Loading series index...";
 
-  const primaryFacetHtml = FACET_FIELDS.filter((field) => field.primary)
+  const primaryFacetHtml = FACET_FIELDS.filter((field) => field.group === "primary")
     .map(renderFacetSelectGroup)
     .join("\n");
-  const secondaryFacetHtml = FACET_FIELDS.filter((field) => !field.primary)
+  const familyFacetHtml = FACET_FIELDS.filter((field) => field.group === "family")
+    .map(renderFacetSelectGroup)
+    .join("\n");
+  const regionalFacetHtml = FACET_FIELDS.filter((field) => field.group === "regional")
     .map(renderFacetSelectGroup)
     .join("\n");
 
@@ -162,9 +165,15 @@ export function renderHomePage(options = {}) {
     `        <div class="home-facets-body">`,
     primaryFacetHtml,
     `          <details class="facet-collapse" open>`,
-    `            <summary>Family &amp; Regional Facets</summary>`,
+    `            <summary>Family Facets</summary>`,
     `            <div class="home-facets-body">`,
-    secondaryFacetHtml,
+    familyFacetHtml,
+    `            </div>`,
+    `          </details>`,
+    `          <details class="facet-collapse" open>`,
+    `            <summary>Regional Facets</summary>`,
+    `            <div class="home-facets-body">`,
+    regionalFacetHtml,
     `            </div>`,
     `          </details>`,
     `          <div class="facet-checkbox-row benchmark-toggle">`,

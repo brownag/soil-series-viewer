@@ -5,7 +5,7 @@
 const MLRA_CODE_RE = /^(\d{1,3})([A-Z]?)$/;
 
 const MLRA_LIST_SPAN_RE =
-  /\bMLRA(?:'?s|\(s\))?(?:\s+(?:is|are))?(?:\s*[:=\-–—]+\s*|\s+)(\d{1,3}[A-Za-z]?\b(?!\.\d|,\d{3})(?:(?:\s*,\s*(?:and\s+)?|\s+and\s+|\s*&\s*|\s*\/\s*)\d{1,3}[A-Za-z]?\b(?!\.\d|,\d{3}))*)/gi;
+  /\bMLRA(?:'?s|\(s\))?(?:\s+(?:is|are))?(?:\s*[:=\-–—]+\s*|\s+)(\d{1,3}[A-Za-z]?\b(?!\.\d|,\d{3})(?:(?:\s*[,;]\s*(?:and\s+)?|\s+and\s+|\s*&\s*|\s*\/\s*)\d{1,3}[A-Za-z]?\b(?!\.\d|,\d{3}))*)/gi;
 
 /**
  * Compare two normalized MLRA codes naturally (numeric prefix, then letter suffix).

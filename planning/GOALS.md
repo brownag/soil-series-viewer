@@ -28,7 +28,10 @@ Source State: `planning/STATE_6.md` (Orchestrations 1–6 complete)
 
 ## Circled Goal (Active)
 
-*(None — run `/magic-wand` to select the next bottleneck goal.)*
+- **[G31]** Full-text OSD search integrates directly into the main Home gallery, filtering the virtualized series grid by Pagefind matching series keys so full-text queries combine seamlessly with all 13 classification/regional facets, profile strips, active-filter chips, and persistent filter state (with optional excerpt preview).
+  - Why now: Removes the cramped `<details>` drawer and 25-result pagination friction for broad OSD queries by reusing the virtualized gallery and facet engine.
+  - Exit criteria: Entering a full-text query filters the main gallery and facet counts, shows an active-filter chip, persists in URL/`localStorage`, and degrades gracefully when the Pagefind index is absent; `make test` targeted suites pass.
+  - First action: Check how Pagefind result URLs map to series keys (`osd/<L>/<KEY>.html` -> `<KEY>`) in `src/client/fulltext-search.js` and `src/client/home-app.js`.
 
 ## Independent Backlog
 

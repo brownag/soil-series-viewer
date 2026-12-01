@@ -3,6 +3,7 @@
  * Zero Node-only imports: runs natively in browsers and `node:test`.
  */
 
+import { clearFilterState, loadFilterState, saveFilterState } from "./filter-state.js";
 import { initFullTextSearch, resolvePagefindBasePath } from "./fulltext-search.js";
 import { computeFacetCounts, FACET_KEY_MAP, filterSeries } from "./search-engine.js";
 import { renderStripSvg } from "./strip-svg.js";
@@ -10,6 +11,24 @@ import { renderStripSvg } from "./strip-svg.js";
 export const DEFAULT_BATCH_SIZE = 60;
 export const DEFAULT_INDEX_URL = "./data/search-index.json";
 export const DEFAULT_STRIPS_BASE_URL = "./data/strips";
+
+const DEFAULT_FILTER_LABELS = Object.freeze({
+  q: "Series Name",
+  status: "Series Status",
+  order: "Taxonomic Order",
+  suborder: "Suborder",
+  grtgroup: "Great Group",
+  subgrp: "Subgroup",
+  state: "State / Area",
+  partsize: "Particle Size",
+  minalogy: "Mineralogy",
+  ceactcl: "CEC Activity Class",
+  reaction: "Reaction Class",
+  tempcl: "Temperature Class",
+  mlraoffice: "Regional Office",
+  mlra: "MLRA",
+  benchmark: "Benchmark series only",
+});
 
 const HTML_ESCAPE_MAP = {
   "&": "&amp;",
@@ -243,14 +262,111 @@ export function createStripShardLoader(fetchFn, stripsBaseUrl = DEFAULT_STRIPS_B
   };
 }
 
-function formatStatusText(filteredCount, totalCount) {
+function formatStatusText(filteredCount, totalCount, activeFilterCount = 0) {
   if (totalCount === 0) {
     return "0 series indexed";
+  }
+  if (activeFilterCount > 0) {
+    const filterWord = activeFilterCount === 1 ? "filter" : "filters";
+    return `Showing ${filteredCount.toLocaleString("en-US")} of ${totalCount.toLocaleString("en-US")} series (${activeFilterCount} active ${filterWord} — facet counts reflect active filters)`;
   }
   if (filteredCount === totalCount) {
     return `Showing ${totalCount.toLocaleString("en-US")} series`;
   }
   return `Showing ${filteredCount.toLocaleString("en-US")} of ${totalCount.toLocaleString("en-US")} series`;
+}
+
+function getEnvProp(env, key) {
+  if (!env) {
+    return null;
+  }
+  try {
+    return env[key] ?? null;
+  } catch {
+    return null;
+  }
+}
+
+function toggleActiveClass(el, isActive) {
+  if (!el) {
+    return;
+  }
+  if (el.classList && typeof el.classList.toggle === "function") {
+    el.classList.toggle("is-active", Boolean(isActive));
+  }
+  if (el.type === "checkbox") {
+    const wrapper =
+      (typeof el.closest === "function" ? el.closest(".benchmark-toggle") : null) ??
+      el.parentElement ??
+      null;
+    if (wrapper?.classList && typeof wrapper.classList.toggle === "function") {
+      wrapper.classList.toggle("is-active", Boolean(isActive));
+    }
+  }
+}
+
+function resolveControlLabel(doc, el, key) {
+  let labelText = "";
+  if (el?.labels?.[0]?.textContent) {
+    labelText = el.labels[0].textContent;
+  } else if (el?.id && typeof doc?.querySelector === "function") {
+    try {
+      const labelEl = doc.querySelector(`label[for="${el.id}"]`);
+      if (labelEl?.textContent) {
+        labelText = labelEl.textContent;
+      }
+    } catch {
+      // Ignore selector issues on minimal mock documents.
+    }
+  }
+  const cleaned = String(labelText).trim().replace(/:$/, "");
+  return cleaned || DEFAULT_FILTER_LABELS[key] || key;
+}
+
+function collectValidFacetNames(doc, facetControls) {
+  const names = new Set();
+  if (typeof doc?.querySelectorAll === "function") {
+    try {
+      const selects = doc.querySelectorAll("select[data-facet]");
+      for (const selectEl of selects || []) {
+        const name =
+          (typeof selectEl.getAttribute === "function"
+            ? selectEl.getAttribute("data-facet")
+            : null) ||
+          selectEl.dataset?.facet ||
+          selectEl.name ||
+          "";
+        if (name && name !== "benchmark") {
+          names.add(name);
+        }
+      }
+    } catch {
+      // Fall back to discovered facet controls below.
+    }
+  }
+  if (names.size === 0) {
+    for (const [facetName, el] of facetControls.entries()) {
+      if (el.type !== "checkbox" && facetName !== "benchmark") {
+        names.add(facetName);
+      }
+    }
+  }
+  return Array.from(names);
+}
+
+function syncSelectValue(doc, selectEl, value) {
+  const nextValue = typeof value === "string" ? value : "";
+  if (nextValue.length > 0 && doc && typeof selectEl.appendChild === "function") {
+    const existingOptions = Array.from(selectEl.options || selectEl.children || []);
+    const hasOption = existingOptions.some((opt) => opt?.value === nextValue);
+    if (!hasOption) {
+      const opt = doc.createElement("option");
+      opt.value = nextValue;
+      opt.textContent = nextValue;
+      selectEl.appendChild(opt);
+    }
+  }
+  selectEl.value = nextValue;
 }
 
 function populateSelectOptions(doc, selectEl, values, counts, selectedValue) {
@@ -292,6 +408,7 @@ export async function initHomeApp(doc = globalThis.document, env = globalThis) {
   const searchInput = doc.getElementById("series-search");
   const statusEl = doc.getElementById("home-status");
   const clearBtn = doc.getElementById("home-clear-btn");
+  const activeFiltersEl = doc.getElementById("active-filters");
   const galleryGrid = doc.getElementById("gallery-grid");
   const emptyState = doc.getElementById("home-empty-state");
   const moreWrap = doc.getElementById("gallery-more-wrap");
@@ -340,6 +457,16 @@ export async function initHomeApp(doc = globalThis.document, env = globalThis) {
     }
   }
 
+  const validFacetNames = collectValidFacetNames(doc, facetControls);
+  const locationObj = getEnvProp(env, "location");
+  const storageOptions = {
+    search: typeof locationObj?.search === "string" ? locationObj.search : "",
+    storage: getEnvProp(env, "localStorage"),
+    history: getEnvProp(env, "history"),
+    location: locationObj,
+    validFacetNames,
+  };
+
   const state = {
     allItems: [],
     facetValues: {},
@@ -360,6 +487,107 @@ export async function initHomeApp(doc = globalThis.document, env = globalThis) {
       }
     }
     return facets;
+  }
+
+  function buildActiveFilterEntries(trimmedQuery) {
+    const entries = [];
+    if (trimmedQuery.length > 0) {
+      entries.push({
+        type: "query",
+        key: "q",
+        label: resolveControlLabel(doc, searchInput, "q"),
+        value: trimmedQuery,
+        clear() {
+          if (searchInput) {
+            searchInput.value = "";
+          }
+        },
+      });
+    }
+    for (const [facetName, el] of facetControls.entries()) {
+      if (el.type === "checkbox") {
+        if (el.checked) {
+          entries.push({
+            type: "benchmark",
+            key: facetName,
+            label: resolveControlLabel(doc, el, facetName),
+            value: "",
+            clear() {
+              el.checked = false;
+            },
+          });
+        }
+      } else if (typeof el.value === "string" && el.value.length > 0) {
+        entries.push({
+          type: "facet",
+          key: facetName,
+          label: resolveControlLabel(doc, el, facetName),
+          value: el.value,
+          clear() {
+            el.value = "";
+          },
+        });
+      }
+    }
+    return entries;
+  }
+
+  function syncControlActiveStates() {
+    for (const el of facetControls.values()) {
+      const isActive =
+        el.type === "checkbox"
+          ? Boolean(el.checked)
+          : typeof el.value === "string" && el.value.length > 0;
+      toggleActiveClass(el, isActive);
+    }
+  }
+
+  function renderActiveFilters(entries) {
+    if (!activeFiltersEl) {
+      return;
+    }
+    activeFiltersEl.innerHTML = "";
+    if (entries.length === 0) {
+      activeFiltersEl.hidden = true;
+      return;
+    }
+    activeFiltersEl.hidden = false;
+
+    for (const entry of entries) {
+      const chip = doc.createElement("span");
+      chip.className = "filter-chip";
+      if (typeof chip.setAttribute === "function") {
+        chip.setAttribute("data-filter-key", entry.key);
+      }
+
+      const textSpan = doc.createElement("span");
+      textSpan.className = "filter-chip-label";
+      textSpan.textContent = entry.value ? `${entry.label}: ${entry.value}` : entry.label;
+      chip.appendChild(textSpan);
+
+      const removeBtn = doc.createElement("button");
+      removeBtn.type = "button";
+      removeBtn.className = "filter-chip-remove";
+      removeBtn.textContent = "×";
+      if (typeof removeBtn.setAttribute === "function") {
+        removeBtn.setAttribute("aria-label", `Remove ${entry.label} filter`);
+        removeBtn.setAttribute("data-remove-filter", entry.key);
+      }
+      removeBtn.addEventListener("click", () => {
+        entry.clear();
+        applyFilters();
+      });
+      chip.appendChild(removeBtn);
+
+      activeFiltersEl.appendChild(chip);
+    }
+
+    const clearAllBtn = doc.createElement("button");
+    clearAllBtn.type = "button";
+    clearAllBtn.className = "active-filters-clear";
+    clearAllBtn.textContent = "Clear all";
+    clearAllBtn.addEventListener("click", clearFilters);
+    activeFiltersEl.appendChild(clearAllBtn);
   }
 
   function hydrateBatchSketches(cards, epoch) {
@@ -432,16 +660,23 @@ export async function initHomeApp(doc = globalThis.document, env = globalThis) {
     hydrateBatchSketches(pendingSketches, state.renderEpoch);
   }
 
-  function applyFilters() {
+  function applyFilters(options = {}) {
+    const persist = options?.persist !== false;
     state.renderEpoch += 1;
-    const query = searchInput ? searchInput.value : "";
+    const rawQuery = searchInput ? searchInput.value : "";
+    const trimmedQuery = typeof rawQuery === "string" ? rawQuery.trim() : "";
     const facets = readActiveFacets();
+    const activeEntries = buildActiveFilterEntries(trimmedQuery);
 
-    state.filtered = filterSeries(state.allItems, { query, facets });
+    state.filtered = filterSeries(state.allItems, { query: trimmedQuery, facets });
     const counts = computeFacetCounts(state.filtered);
 
     if (statusEl) {
-      statusEl.textContent = formatStatusText(state.filtered.length, state.allItems.length);
+      statusEl.textContent = formatStatusText(
+        state.filtered.length,
+        state.allItems.length,
+        activeEntries.length
+      );
     }
 
     for (const [facetName, el] of facetControls.entries()) {
@@ -450,6 +685,26 @@ export async function initHomeApp(doc = globalThis.document, env = globalThis) {
       }
       const baseValues = state.facetValues[facetName] || [];
       populateSelectOptions(doc, el, baseValues, counts[facetName] || {}, el.value || "");
+    }
+
+    syncControlActiveStates();
+    renderActiveFilters(activeEntries);
+
+    if (persist) {
+      const selectFacets = {};
+      for (const [key, val] of Object.entries(facets)) {
+        if (key !== "benchmark" && typeof val === "string" && val.length > 0) {
+          selectFacets[key] = val;
+        }
+      }
+      saveFilterState(
+        {
+          query: trimmedQuery,
+          facets: selectFacets,
+          benchmark: Boolean(facets.benchmark),
+        },
+        storageOptions
+      );
     }
 
     galleryGrid.innerHTML = "";
@@ -473,8 +728,27 @@ export async function initHomeApp(doc = globalThis.document, env = globalThis) {
         el.value = "";
       }
     }
-    applyFilters();
+    clearFilterState(storageOptions);
+    applyFilters({ persist: false });
   }
+
+  const restoredState = loadFilterState(storageOptions);
+  if (searchInput) {
+    searchInput.value = restoredState.query || "";
+  }
+  for (const [facetName, el] of facetControls.entries()) {
+    if (el.type === "checkbox") {
+      el.checked = Boolean(restoredState.benchmark);
+    } else {
+      syncSelectValue(doc, el, restoredState.facets?.[facetName] || "");
+    }
+  }
+  syncControlActiveStates();
+  renderActiveFilters(
+    buildActiveFilterEntries(
+      typeof searchInput?.value === "string" ? searchInput.value.trim() : ""
+    )
+  );
 
   if (searchInput) {
     searchInput.addEventListener("input", applyFilters);
@@ -515,7 +789,7 @@ export async function initHomeApp(doc = globalThis.document, env = globalThis) {
       if (galleryGrid.setAttribute) {
         galleryGrid.setAttribute("aria-busy", "false");
       }
-      applyFilters();
+      applyFilters({ persist: false });
     } catch {
       if (galleryGrid.setAttribute) {
         galleryGrid.setAttribute("aria-busy", "false");

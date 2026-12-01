@@ -51,7 +51,8 @@ test("CLI --help documents --pagefind flag", async () => {
   assert.match(stdout, /--pagefind/);
 });
 
-test("CLIENT_ASSET_FILES includes fulltext-search.js and profile-interactive.js in sorted order", () => {
+test("CLIENT_ASSET_FILES includes filter-state.js, fulltext-search.js, and profile-interactive.js in sorted order", () => {
+  assert.ok(CLIENT_ASSET_FILES.includes("filter-state.js"));
   assert.ok(CLIENT_ASSET_FILES.includes("fulltext-search.js"));
   assert.ok(CLIENT_ASSET_FILES.includes("profile-interactive.js"));
   const sorted = [...CLIENT_ASSET_FILES].sort();
@@ -118,9 +119,11 @@ test("buildSite emits manifest.json, deterministic sw.js, client modules, and in
 
   // Client interactive & fulltext modules emitted under client/ and assets/
   for (const relPath of [
+    "client/filter-state.js",
     "client/fulltext-search.js",
     "client/profile-interactive.js",
     "client/strip-svg.js",
+    "assets/filter-state.js",
     "assets/fulltext-search.js",
     "assets/profile-interactive.js",
   ]) {

@@ -116,6 +116,7 @@ export const DEFAULT_HOME_CSS_PATH = path.resolve(__dirname, "../styles/home.css
 export const DEFAULT_TAXONOMY_CSS_PATH = path.resolve(__dirname, "../styles/taxonomy.css");
 export const DEFAULT_CLIENT_DIR = path.resolve(__dirname, "../client");
 export const CLIENT_ASSET_FILES = Object.freeze([
+  "filter-state.js",
   "fulltext-search.js",
   "glossary-app.js",
   "home-app.js",

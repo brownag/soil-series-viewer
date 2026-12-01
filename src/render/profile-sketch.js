@@ -13,18 +13,20 @@ import {
 } from "../lib/soil-profiles.js";
 
 export const DEFAULT_SKETCH_OPTIONS = Object.freeze({
-  // Wide enough for the right-hand leader-label column (60 px) while keeping
-  // the profile column at the same 40 px width as the previous 140 px sketch.
-  width: 200,
+  // Compact width when no right-hand annotations are needed; expands to
+  // ANNOTATED_SKETCH_WIDTH when thin horizons require right-hand labels.
+  width: 140,
   height: 320,
   mode: "depth",
 });
 
+const ANNOTATED_SKETCH_WIDTH = 170;
+
 export const FALLBACK_HORIZON_COLOR = "#cccccc";
 
-// SoilProfiles.js draws an inside label only when the horizon is taller than 8 px.
-// Horizons at or below this height get a leader label instead.
-const INSIDE_LABEL_MIN_PX = 8;
+// Inside horizon labels use 10px font and need ~12px height to read cleanly.
+// Horizons at or below this height get a right-hand annotation label instead.
+const INSIDE_LABEL_MIN_PX = 12;
 // Vertical scale: 4 px per cm of depth, capped so very deep pedons stay a readable size.
 const SKETCH_PX_PER_CM = 4;
 const SKETCH_MAX_HEIGHT_PX = 640;
@@ -188,7 +190,7 @@ export function renderProfileSketch(record, options = {}) {
   }
 
   const {
-    width = DEFAULT_SKETCH_OPTIONS.width,
+    width: requestedWidth,
     height: requestedHeight,
     mode = DEFAULT_SKETCH_OPTIONS.mode,
     ...restOptions
@@ -206,11 +208,15 @@ export function renderProfileSketch(record, options = {}) {
       )
     );
 
-  // Horizons too thin for an inside label get a leader label in the right-hand column.
+  // Horizons too thin for an inside label get a right-hand annotation label.
   const depthScale = (height - DEPTH_MODE_PADDING_PX * 2) / maxDepth;
   const depthAnnotations = plottableDepths
     .filter((d) => (d.bottom - d.top) * depthScale <= INSIDE_LABEL_MIN_PX)
     .map((d) => ({ depth: [d.top, d.bottom], label: d.name, leader: true }));
+
+  const width =
+    requestedWidth ??
+    (depthAnnotations.length > 0 ? ANNOTATED_SKETCH_WIDTH : DEFAULT_SKETCH_OPTIONS.width);
 
   const profileId =
     String(record.skb?.SERIES ?? record.name ?? record.key ?? "Profile").trim() ||

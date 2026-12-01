@@ -189,15 +189,21 @@ export function buildFacetOptions(values, counts = {}, selectedValue = "") {
   if (selectedValue && !ordered.includes(selectedValue)) {
     ordered.push(selectedValue);
   }
-  return ordered.map((value) => {
+  const result = [];
+  for (const value of ordered) {
     const count = Number(counts?.[value] ?? 0);
-    return {
+    const selected = value === selectedValue;
+    if (count === 0 && !selected) {
+      continue;
+    }
+    result.push({
       value,
       label: `${value} (${count})`,
       count,
-      selected: value === selectedValue,
-    };
-  });
+      selected,
+    });
+  }
+  return result;
 }
 
 /**

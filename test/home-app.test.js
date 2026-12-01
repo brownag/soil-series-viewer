@@ -437,8 +437,6 @@ test("initHomeApp restores URL filter state over localStorage, renders chips, hi
   assert.deepEqual(orderOpts, [
     { value: "", text: "All" },
     { value: "Alfisols", text: "Alfisols (1)" },
-    { value: "Inceptisols", text: "Inceptisols (0)" },
-    { value: "Mollisols", text: "Mollisols (0)" },
   ]);
 
   // .is-active toggled on active controls only

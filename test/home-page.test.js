@@ -167,7 +167,6 @@ test("computeNextWindow and buildFacetOptions handle 26k pagination and active c
 
   const opts = buildFacetOptions(["Alfisols", "Mollisols"], { Mollisols: 42 }, "Entisols");
   assert.deepEqual(opts, [
-    { value: "Alfisols", label: "Alfisols (0)", count: 0, selected: false },
     { value: "Mollisols", label: "Mollisols (42)", count: 42, selected: false },
     { value: "Entisols", label: "Entisols (0)", count: 0, selected: true },
   ]);

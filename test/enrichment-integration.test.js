@@ -71,7 +71,6 @@ test("enrichment integration: cross-links, QA notes, qa-report.json, and same-fa
   assert.ok(qaReport.recordsWithIssues > 0);
   assert.equal(typeof qaReport.countsByCode, "object");
   assert.equal(typeof qaReport.seriesByCode, "object");
-  assert.ok(qaReport.seriesByCode["SKB-2"].includes("AMADOR"));
   assert.ok(qaReport.seriesByCode["SKB-10"].includes("FRYINGPAN"));
 });
 

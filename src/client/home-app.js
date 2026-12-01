@@ -591,7 +591,15 @@ export async function initHomeApp(doc = globalThis.document, env = globalThis) {
           if (fulltextController && typeof fulltextController.clear === "function") {
             fulltextController.clear();
           } else if (fulltextPromise) {
-            fulltextPromise.then((ctrl) => ctrl?.clear?.());
+            const ftInput = doc.getElementById("fulltext-search-input");
+            if (ftInput) {
+              ftInput.value = "";
+            }
+            fulltextPromise.then((ctrl) => {
+              if (!ftInput || !String(ftInput.value || "").trim()) {
+                ctrl?.clear?.();
+              }
+            });
           }
         },
       });
@@ -844,7 +852,15 @@ export async function initHomeApp(doc = globalThis.document, env = globalThis) {
     if (fulltextController && typeof fulltextController.clear === "function") {
       fulltextController.clear();
     } else if (fulltextPromise) {
-      fulltextPromise.then((ctrl) => ctrl?.clear?.());
+      const ftInput = doc.getElementById("fulltext-search-input");
+      if (ftInput) {
+        ftInput.value = "";
+      }
+      fulltextPromise.then((ctrl) => {
+        if (!ftInput || !String(ftInput.value || "").trim()) {
+          ctrl?.clear?.();
+        }
+      });
     }
     clearFilterState(storageOptions);
     applyFilters({ persist: false });

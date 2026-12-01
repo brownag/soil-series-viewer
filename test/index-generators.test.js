@@ -36,6 +36,7 @@ test("buildSearchIndex: produces compact rows and sorted facets for AMADOR, MT._
     tc: "thermic",
     st: "CA",
     mo: "davis, ca",
+    m: ["18"],
     bm: false,
     hasSkb: true,
   });
@@ -56,6 +57,7 @@ test("buildSearchIndex: produces compact rows and sorted facets for AMADOR, MT._
     tc: "mesic",
     st: "MD",
     mo: "morgantown, wv",
+    m: [],
     bm: false,
     hasSkb: true,
   });
@@ -76,6 +78,7 @@ test("buildSearchIndex: produces compact rows and sorted facets for AMADOR, MT._
     tc: "frigid",
     st: "AZ",
     mo: "davis, ca",
+    m: ["39"],
     bm: false,
     hasSkb: true,
   });
@@ -93,6 +96,7 @@ test("buildSearchIndex: produces compact rows and sorted facets for AMADOR, MT._
     tempcl: ["frigid", "mesic", "thermic"],
     state: ["AZ", "CA", "MD"],
     mlraoffice: ["davis, ca", "morgantown, wv"],
+    mlra: ["18", "39"],
   });
 });
 
@@ -159,19 +163,43 @@ test("buildSearchIndex: handles benchmark flags, non-A-Z letter fallback, and va
         benchmarksoilflag: true,
         taxorder: "Alfisols",
       },
+      skb: {
+        "DISTRIBUTION AND EXTENT": {
+          content: "MLRAs 103, 22A, and 4. Also MLRA 22.",
+        },
+      },
+      hasSkb: true,
+    },
+    {
+      key: "THIRD",
+      name: "THIRD",
+      letter: "T",
+      status: "Established",
+      sc: {
+        taxorder: "Alfisols",
+      },
+      skb: {
+        "DISTRIBUTION AND EXTENT": {
+          content: "MLRAs 18 and 22A.",
+        },
+      },
       hasSkb: true,
     },
   ]);
 
-  assert.equal(index.total, 2);
+  assert.equal(index.total, 3);
   assert.equal(index.items[0].l, "_");
   assert.equal(index.items[0].bm, true);
   assert.equal(index.items[0].hasSkb, false);
+  assert.deepEqual(index.items[0].m, []);
   assert.equal(index.items[1].l, "B");
   assert.equal(index.items[1].bm, true);
   assert.equal(index.items[1].hasSkb, true);
+  assert.deepEqual(index.items[1].m, ["4", "22", "22A", "103"]);
+  assert.deepEqual(index.items[2].m, ["18", "22A"]);
   assert.deepEqual(index.facets.order, ["Alfisols", "Mollisols"]);
   assert.deepEqual(index.facets.reaction, ["nonacid"]);
+  assert.deepEqual(index.facets.mlra, ["4", "18", "22", "22A", "103"]);
 
   assert.throws(() => buildSearchIndex(null), TypeError);
 });

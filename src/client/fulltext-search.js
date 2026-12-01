@@ -436,23 +436,38 @@ export async function initFullTextSearch(rootEl, options = {}) {
     }
   }
 
+  let loadingMore = false;
+
   async function loadMore() {
     const epoch = searchEpoch;
-    if (loadedResults.length >= pendingRawResults.length) {
+    if (loadingMore || loadedResults.length >= pendingRawResults.length) {
       return loadedResults;
     }
-    const nextBatch = await resolvePagefindBatch(pendingRawResults, loadedResults.length, limit);
-    if (epoch !== searchEpoch) {
-      return [];
+    loadingMore = true;
+    try {
+      const nextBatch = await resolvePagefindBatch(pendingRawResults, loadedResults.length, limit);
+      if (epoch !== searchEpoch) {
+        return [];
+      }
+      loadedResults = loadedResults.concat(nextBatch);
+      renderCurrentResults();
+      return loadedResults;
+    } catch {
+      if (epoch === searchEpoch) {
+        setStatus("Failed to load additional full-text results.");
+      }
+      return loadedResults;
+    } finally {
+      if (epoch === searchEpoch) {
+        loadingMore = false;
+      }
     }
-    loadedResults = loadedResults.concat(nextBatch);
-    renderCurrentResults();
-    return loadedResults;
   }
 
   async function runSearch(rawQuery) {
     const epoch = ++searchEpoch;
     const query = typeof rawQuery === "string" ? rawQuery.trim() : "";
+    loadingMore = false;
     pendingRawResults = [];
     loadedResults = [];
     activeQuery = query;
@@ -483,11 +498,13 @@ export async function initFullTextSearch(rootEl, options = {}) {
       if (epoch !== searchEpoch) {
         return [];
       }
-      pendingRawResults = Array.isArray(searchResponse?.results) ? searchResponse.results : [];
-      loadedResults = await resolvePagefindBatch(pendingRawResults, 0, limit);
+      const rawList = Array.isArray(searchResponse?.results) ? searchResponse.results : [];
+      const firstBatch = await resolvePagefindBatch(rawList, 0, limit);
       if (epoch !== searchEpoch) {
         return [];
       }
+      pendingRawResults = rawList;
+      loadedResults = firstBatch;
       renderCurrentResults();
       return loadedResults;
     } catch {
@@ -506,6 +523,7 @@ export async function initFullTextSearch(rootEl, options = {}) {
       debounceTimer = null;
     }
     searchEpoch += 1;
+    loadingMore = false;
     pendingRawResults = [];
     loadedResults = [];
     activeQuery = "";

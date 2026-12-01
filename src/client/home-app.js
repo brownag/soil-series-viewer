@@ -482,9 +482,11 @@ export async function initHomeApp(doc = globalThis.document, env = globalThis) {
   let fulltextPromise = null;
   if (fulltextPanel) {
     const fulltextOptions = {
-      onResultsChange({ query, keys }) {
+      onResultsChange({ query, keys, total, loaded }) {
         state.fulltextQuery = typeof query === "string" ? query : "";
         state.fulltextKeys = keys instanceof Set ? keys : null;
+        state.fulltextTotal = Number.isFinite(total) ? total : 0;
+        state.fulltextLoaded = Number.isFinite(loaded) ? loaded : 0;
         if (state.allItems.length > 0) {
           applyFilters({ persist: false });
         }
@@ -572,14 +574,20 @@ export async function initHomeApp(doc = globalThis.document, env = globalThis) {
   function buildActiveFilterEntries(trimmedQuery) {
     const entries = [];
     if (state.fulltextQuery) {
+      const suffix =
+        state.fulltextTotal > state.fulltextLoaded
+          ? ` (${state.fulltextLoaded}/${state.fulltextTotal} loaded)`
+          : "";
       entries.push({
         type: "fulltext",
         key: "fulltext",
         label: "Full Text",
-        value: state.fulltextQuery,
+        value: `${state.fulltextQuery}${suffix}`,
         clear() {
           state.fulltextQuery = "";
           state.fulltextKeys = null;
+          state.fulltextTotal = 0;
+          state.fulltextLoaded = 0;
           if (fulltextController && typeof fulltextController.clear === "function") {
             fulltextController.clear();
           }
@@ -826,6 +834,13 @@ export async function initHomeApp(doc = globalThis.document, env = globalThis) {
       } else {
         el.value = "";
       }
+    }
+    state.fulltextQuery = "";
+    state.fulltextKeys = null;
+    state.fulltextTotal = 0;
+    state.fulltextLoaded = 0;
+    if (fulltextController && typeof fulltextController.clear === "function") {
+      fulltextController.clear();
     }
     clearFilterState(storageOptions);
     applyFilters({ persist: false });

@@ -413,6 +413,7 @@ export async function initHomeApp(doc = globalThis.document, env = globalThis) {
 
   const searchInput = doc.getElementById("series-search");
   const statusEl = doc.getElementById("home-status");
+  const batchSizeSelect = doc.getElementById("home-batch-size");
   const clearBtn = doc.getElementById("home-clear-btn");
   const activeFiltersEl = doc.getElementById("active-filters");
   const galleryGrid = doc.getElementById("gallery-grid");
@@ -449,10 +450,16 @@ export async function initHomeApp(doc = globalThis.document, env = globalThis) {
   const fetchFn = typeof env?.fetch === "function" ? env.fetch.bind(env) : null;
   const indexUrl = env?.HOME_APP_INDEX_URL || DEFAULT_INDEX_URL;
   const stripsBaseUrl = env?.HOME_APP_STRIPS_BASE_URL || DEFAULT_STRIPS_BASE_URL;
-  const batchSize =
+  let batchSize =
     Number.isFinite(env?.HOME_APP_BATCH_SIZE) && env.HOME_APP_BATCH_SIZE > 0
       ? env.HOME_APP_BATCH_SIZE
       : DEFAULT_BATCH_SIZE;
+  if (batchSizeSelect && !env?.HOME_APP_BATCH_SIZE) {
+    const parsed = Number(batchSizeSelect.value);
+    if (Number.isFinite(parsed) && parsed > 0) {
+      batchSize = Math.floor(parsed);
+    }
+  }
 
   const stripLoader = createStripShardLoader(fetchFn, stripsBaseUrl);
   const facetControls = new Map();
@@ -764,6 +771,18 @@ export async function initHomeApp(doc = globalThis.document, env = globalThis) {
   }
   if (clearBtn) {
     clearBtn.addEventListener("click", clearFilters);
+  }
+  const onBatchSizeChange = () => {
+    const parsed = Number(batchSizeSelect?.value);
+    if (Number.isFinite(parsed) && parsed > 0) {
+      batchSize = Math.floor(parsed);
+      if (state.renderedCount < batchSize && state.renderedCount < state.filtered.length) {
+        renderNextBatch();
+      }
+    }
+  };
+  if (batchSizeSelect && typeof batchSizeSelect.addEventListener === "function") {
+    batchSizeSelect.addEventListener("change", onBatchSizeChange);
   }
   if (loadMoreBtn) {
     loadMoreBtn.addEventListener("click", renderNextBatch);

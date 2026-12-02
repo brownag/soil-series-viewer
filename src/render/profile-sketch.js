@@ -24,9 +24,9 @@ const ANNOTATED_SKETCH_WIDTH = 200;
 
 export const FALLBACK_HORIZON_COLOR = "#cccccc";
 
-// Inside horizon labels use 10px font and need ~12px height to read cleanly.
-// Horizons at or below this height get a right-hand annotation label instead.
-const INSIDE_LABEL_MIN_PX = 12;
+// Matches SoilProfiles.js depth-mode inside-label cutoff (`if (hHeight > 15)`).
+// Horizons at or below 15 px get a right-hand leader label so no horizon is unlabeled.
+const INSIDE_LABEL_MIN_PX = 15;
 // Vertical scale: 4 px per cm of depth, capped so very deep pedons stay a readable size.
 const SKETCH_PX_PER_CM = 4;
 const SKETCH_MAX_HEIGHT_PX = 640;

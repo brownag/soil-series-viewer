@@ -76,6 +76,8 @@ Source State: `planning/STATE_8.md` (Orchestrations 1–8 complete)
 
 ## Independent Backlog
 
+- **[G55]** Multi-valued spatial & family facets: support all states and MLRAs where a series is used (beyond type-location `areasymbol` only) as well as multi-valued mineralogy and "taxonomic family other" criteria, sourced from SCDB child-table snapshots and/or OSD header first-line state parsing.
+  - Depends on: G30 (complete); evaluate SCDB child-table snapshot availability vs. OSD header parsing.
 - **[G15]** Hosting and URL scheme serves canonical slugs with URL rewriting for `OSD_Docs/<L>/<NAME>.html` compatibility and redirects for punctuation/casing edge cases.
   - Depends on: G2 (complete)
 

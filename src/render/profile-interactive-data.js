@@ -6,7 +6,7 @@
 import { munsellToHex } from "../lib/soil-profiles.js";
 import {
   FALLBACK_HORIZON_COLOR,
-  isPlottableHorizon,
+  resolvePlottableHorizons,
   selectHorizonMunsell,
 } from "./profile-sketch.js";
 
@@ -80,10 +80,7 @@ export function buildInteractiveProfileData(record) {
       : [];
 
   const horizons = [];
-  for (const horizon of rawHorizons) {
-    if (!isPlottableHorizon(horizon)) {
-      continue;
-    }
+  for (const horizon of resolvePlottableHorizons(rawHorizons)) {
 
     const { munsellHue, munsellValue, munsellChroma } = selectHorizonMunsell(horizon);
     let munsell = null;

@@ -20,6 +20,7 @@ export const DEFAULT_SKETCH_OPTIONS = Object.freeze({
 });
 
 export const FALLBACK_HORIZON_COLOR = "#cccccc";
+export const CONTACT_HORIZON_RE = /^\d*(?:C[rd]|R)\d*$/;
 
 // Vertical scale: 4 px per cm of depth, capped so very deep pedons stay a readable size.
 const SKETCH_PX_PER_CM = 4;
@@ -126,6 +127,47 @@ export function isPlottableHorizon(horizon) {
 }
 
 /**
+ * Resolve plottable horizons from raw SKB horizons, splicing a display-only
+ * bottom depth onto a bottommost Cr/R/Cd contact horizon that has a finite
+ * numeric `top >= 0` and lacks a valid `bottom > top`.
+ *
+ * @param {unknown} rawHorizons
+ * @returns {Array<Record<string, unknown>>}
+ */
+export function resolvePlottableHorizons(rawHorizons) {
+  if (!Array.isArray(rawHorizons) || rawHorizons.length === 0) {
+    return [];
+  }
+
+  const resolved = [];
+  const lastIndex = rawHorizons.length - 1;
+
+  for (let i = 0; i < rawHorizons.length; i++) {
+    const horizon = rawHorizons[i];
+    if (isPlottableHorizon(horizon)) {
+      resolved.push(horizon);
+      continue;
+    }
+
+    if (
+      i === lastIndex &&
+      horizon &&
+      typeof horizon === "object" &&
+      isFiniteNumber(horizon.top) &&
+      horizon.top >= 0 &&
+      CONTACT_HORIZON_RE.test((typeof horizon.name === "string" ? horizon.name : "").trim())
+    ) {
+      resolved.push({
+        ...horizon,
+        bottom: horizon.top >= 200 ? horizon.top + 25 : 200,
+      });
+    }
+  }
+
+  return resolved;
+}
+
+/**
  * Render a SoilProfiles.js SVG profile sketch for a joined series record.
  *
  * @param {object} record Joined corpus record from `loadCorpus()`
@@ -146,15 +188,17 @@ export function renderProfileSketch(record, options = {}) {
       ? record.skb.HORIZONS
       : [];
 
+  const plottableHorizons = resolvePlottableHorizons(rawHorizons);
+  const lastWasSpliced = plottableHorizons.length > rawHorizons.filter(isPlottableHorizon).length;
+  const omittedHorizons = rawHorizons.filter(
+    (horizon, index) =>
+      !isPlottableHorizon(horizon) && !(lastWasSpliced && index === rawHorizons.length - 1)
+  );
+
   const mappedHorizons = [];
-  const omittedHorizons = [];
   let maxDepth = 0;
 
-  for (const horizon of rawHorizons) {
-    if (!isPlottableHorizon(horizon)) {
-      omittedHorizons.push(horizon);
-      continue;
-    }
+  for (const horizon of plottableHorizons) {
     if (horizon.bottom > maxDepth) {
       maxDepth = horizon.bottom;
     }

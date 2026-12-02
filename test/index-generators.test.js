@@ -241,3 +241,78 @@ test("buildColorStripShards: applies SKB-9 color fallback, SKB-10 depth omission
 
   assert.throws(() => buildColorStripShards("not-an-array"), TypeError);
 });
+
+test("buildColorStripShards: splices 200 cm bottom onto bottommost Cr/R/Cd contacts and omits non-contacts", () => {
+  const aHex = munsellToHex("10YR", 4, 2);
+  const crHex = munsellToHex("2.5Y", 7, 4);
+  assert.ok(aHex && crHex);
+
+  const shards = buildColorStripShards([
+    {
+      key: "CR_STRIP",
+      name: "CR STRIP",
+      letter: "C",
+      horizons: [
+        { name: "A", top: 0, bottom: 48, moist_hue: "10YR", moist_value: 4, moist_chroma: 2 },
+        { name: "Cr", top: 48, bottom: null, moist_hue: "2.5Y", moist_value: 7, moist_chroma: 4 },
+      ],
+    },
+    {
+      key: "DEEP_2R_STRIP",
+      name: "DEEP 2R STRIP",
+      letter: "D",
+      horizons: [
+        { name: "A", top: 0, bottom: 210, moist_hue: "10YR", moist_value: 4, moist_chroma: 2 },
+        { name: "2R", top: 210, bottom: null, moist_hue: "2.5Y", moist_value: 7, moist_chroma: 4 },
+      ],
+    },
+    {
+      key: "CD_STRIP",
+      name: "CD STRIP",
+      letter: "C",
+      horizons: [
+        { name: "A", top: 0, bottom: 120, moist_hue: "10YR", moist_value: 4, moist_chroma: 2 },
+        { name: "Cd", top: 120, bottom: null, moist_hue: "2.5Y", moist_value: 7, moist_chroma: 4 },
+      ],
+    },
+    {
+      key: "NON_CONTACT_C",
+      name: "NON CONTACT C",
+      letter: "N",
+      horizons: [
+        { name: "A", top: 0, bottom: 60, moist_hue: "10YR", moist_value: 4, moist_chroma: 2 },
+        { name: "C", top: 60, bottom: null, moist_hue: "2.5Y", moist_value: 7, moist_chroma: 4 },
+      ],
+    },
+    {
+      key: "MID_CR",
+      name: "MID CR",
+      letter: "M",
+      horizons: [
+        { name: "A", top: 0, bottom: 48, moist_hue: "10YR", moist_value: 4, moist_chroma: 2 },
+        { name: "Cr", top: 48, bottom: null, moist_hue: "2.5Y", moist_value: 7, moist_chroma: 4 },
+        { name: "R", top: 100, bottom: 150, moist_hue: "2.5Y", moist_value: 7, moist_chroma: 4 },
+      ],
+    },
+  ]);
+
+  assert.deepEqual(shards.C.CR_STRIP, [
+    { t: 0, b: 48, hex: aHex, n: "A" },
+    { t: 48, b: 200, hex: crHex, n: "Cr" },
+  ]);
+  assert.deepEqual(shards.D.DEEP_2R_STRIP, [
+    { t: 0, b: 210, hex: aHex, n: "A" },
+    { t: 210, b: 235, hex: crHex, n: "2R" },
+  ]);
+  assert.deepEqual(shards.C.CD_STRIP, [
+    { t: 0, b: 120, hex: aHex, n: "A" },
+    { t: 120, b: 200, hex: crHex, n: "Cd" },
+  ]);
+  assert.deepEqual(shards.N.NON_CONTACT_C, [
+    { t: 0, b: 60, hex: aHex, n: "A" },
+  ]);
+  assert.deepEqual(shards.M.MID_CR, [
+    { t: 0, b: 48, hex: aHex, n: "A" },
+    { t: 100, b: 150, hex: crHex, n: "R" },
+  ]);
+});

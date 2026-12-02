@@ -120,7 +120,7 @@ test("buildTaxonomyTree: groups, counts, sorts case-insensitively, attaches KST 
   assert.equal(tree.classifiedSeries, 5);
   assert.deepEqual(
     tree.orders.map((o) => o.name),
-    ["Alfisols", "Entisols", "Inceptisols"]
+    ["Alfisols", "Inceptisols", "Entisols"]
   );
 
   // Alfisols: 2 series under Typic Haploxeralfs (1 with family, 1 missing family)
@@ -153,18 +153,8 @@ test("buildTaxonomyTree: groups, counts, sorts case-insensitively, attaches KST 
     { k: "BETA", n: "BETA", l: "B", s: "Established" },
   ]);
 
-  // Entisols: stops at order rank when suborder is missing
-  const entisols = tree.orders[1];
-  assert.equal(entisols.rank, "order");
-  assert.equal(entisols.code, null);
-  assert.equal(entisols.count, 1);
-  assert.equal(entisols.children, undefined);
-  assert.deepEqual(entisols.series, [
-    { k: "ORDER_ONLY", n: "Order Only", l: "O", s: "Established" },
-  ]);
-
   // Inceptisols: two series in same family sorted case-insensitively by n
-  const inceptisols = tree.orders[2];
+  const inceptisols = tree.orders[1];
   assert.equal(inceptisols.code, "F");
   assert.equal(inceptisols.count, 2);
   const family =
@@ -175,6 +165,16 @@ test("buildTaxonomyTree: groups, counts, sorts case-insensitively, attaches KST 
   assert.deepEqual(family.series, [
     { k: "ALPHA", n: "Alpha", l: "A", s: "Tentative" },
     { k: "Z_SERIES", n: "z_series", l: "Z", s: "Established" },
+  ]);
+
+  // Entisols: uncoded order sorts after coded orders, stops at order rank when suborder is missing
+  const entisols = tree.orders[2];
+  assert.equal(entisols.rank, "order");
+  assert.equal(entisols.code, null);
+  assert.equal(entisols.count, 1);
+  assert.equal(entisols.children, undefined);
+  assert.deepEqual(entisols.series, [
+    { k: "ORDER_ONLY", n: "Order Only", l: "O", s: "Established" },
   ]);
 });
 
@@ -221,6 +221,208 @@ test("buildTaxonomyTree: accepts plain object for kstCodesByName, sorts mixed-ca
 
   assert.throws(() => buildTaxonomyTree(null), TypeError);
   assert.throws(() => buildTaxonomyTree([null]), TypeError);
+});
+
+test("buildTaxonomyTree: sorts coded nodes in ASCII KST order, uncoded alphabetically after coded, and Unclassified last", () => {
+  const kstMap = new Map([
+    ["spodosols", "J"],
+    ["aquods", "JA"],
+    ["cryods", "JB"],
+    ["humods", "JD"],
+    ["orthods", "JE"],
+    ["haplorthods", "JEJ"],
+    ["alorthods", "AA"],
+    ["belorthods", "AB"],
+    ["aquic haplorthods", "JEJA"],
+    ["humic haplorthods", "JEJZZ"],
+    ["oxyaquic haplorthods", "JEJZa"],
+    ["typic haplorthods", "JEJZd"],
+  ]);
+
+  const records = [
+    // Orders: uncoded "Zebraorders" and "Unclassified" alongside coded "Spodosols"
+    {
+      key: "R_UNCLASS",
+      name: "R_UNCLASS",
+      letter: "R",
+      status: "Established",
+      sc: { taxorder: "Unclassified" },
+    },
+    {
+      key: "R_ZEBRA",
+      name: "R_ZEBRA",
+      letter: "R",
+      status: "Established",
+      sc: { taxorder: "Zebraorders" },
+    },
+    {
+      key: "R_OBSOLETE_ORDER",
+      name: "R_OBSOLETE_ORDER",
+      letter: "R",
+      status: "Established",
+      sc: { taxorder: "Archaicorders" },
+    },
+    // Suborders under Spodosols: coded AA, AB, JE, obsolete uncoded, and Unclassified
+    {
+      key: "R_SUB_UNCLASS",
+      name: "R_SUB_UNCLASS",
+      letter: "R",
+      status: "Established",
+      sc: { taxorder: "Spodosols", taxsuborder: "Unclassified" },
+    },
+    {
+      key: "R_SUB_OBSOLETE",
+      name: "R_SUB_OBSOLETE",
+      letter: "R",
+      status: "Established",
+      sc: { taxorder: "Spodosols", taxsuborder: "Zebrods" },
+    },
+    {
+      key: "R_SUB_OBSOLETE_A",
+      name: "R_SUB_OBSOLETE_A",
+      letter: "R",
+      status: "Established",
+      sc: { taxorder: "Spodosols", taxsuborder: "Andods" },
+    },
+    {
+      key: "R_SUB_AB",
+      name: "R_SUB_AB",
+      letter: "R",
+      status: "Established",
+      sc: { taxorder: "Spodosols", taxsuborder: "Belorthods" },
+    },
+    {
+      key: "R_SUB_AA",
+      name: "R_SUB_AA",
+      letter: "R",
+      status: "Established",
+      sc: { taxorder: "Spodosols", taxsuborder: "Alorthods" },
+    },
+    // Subgroups under Orthods -> Haplorthods: coded case-sensitive ASCII + uncoded + Unclassified
+    {
+      key: "R_SG_TYP",
+      name: "R_SG_TYP",
+      letter: "R",
+      status: "Established",
+      sc: {
+        taxorder: "Spodosols",
+        taxsuborder: "Orthods",
+        taxgrtgroup: "Haplorthods",
+        taxsubgrp: "Typic Haplorthods",
+      },
+    },
+    {
+      key: "R_SG_OXY",
+      name: "R_SG_OXY",
+      letter: "R",
+      status: "Established",
+      sc: {
+        taxorder: "Spodosols",
+        taxsuborder: "Orthods",
+        taxgrtgroup: "Haplorthods",
+        taxsubgrp: "Oxyaquic Haplorthods",
+      },
+    },
+    {
+      key: "R_SG_HUM",
+      name: "R_SG_HUM",
+      letter: "R",
+      status: "Established",
+      sc: {
+        taxorder: "Spodosols",
+        taxsuborder: "Orthods",
+        taxgrtgroup: "Haplorthods",
+        taxsubgrp: "Humic Haplorthods",
+      },
+    },
+    {
+      key: "R_SG_AQU",
+      name: "R_SG_AQU",
+      letter: "R",
+      status: "Established",
+      sc: {
+        taxorder: "Spodosols",
+        taxsuborder: "Orthods",
+        taxgrtgroup: "Haplorthods",
+        taxsubgrp: "Aquic Haplorthods",
+      },
+    },
+    {
+      key: "R_SG_OBS",
+      name: "R_SG_OBS",
+      letter: "R",
+      status: "Established",
+      sc: {
+        taxorder: "Spodosols",
+        taxsuborder: "Orthods",
+        taxgrtgroup: "Haplorthods",
+        taxsubgrp: "Zebraic Haplorthods",
+      },
+    },
+    {
+      key: "R_SG_OBS_A",
+      name: "R_SG_OBS_A",
+      letter: "R",
+      status: "Established",
+      sc: {
+        taxorder: "Spodosols",
+        taxsuborder: "Orthods",
+        taxgrtgroup: "Haplorthods",
+        taxsubgrp: "Albic Haplorthods",
+      },
+    },
+    {
+      key: "R_SG_UNCLASS",
+      name: "R_SG_UNCLASS",
+      letter: "R",
+      status: "Established",
+      sc: {
+        taxorder: "Spodosols",
+        taxsuborder: "Orthods",
+        taxgrtgroup: "Haplorthods",
+        taxsubgrp: "Unclassified",
+      },
+    },
+  ];
+
+  const tree = buildTaxonomyTree(records, { kstCodesByName: kstMap });
+
+  assert.deepEqual(
+    tree.orders.map((o) => [o.name, o.code]),
+    [
+      ["Spodosols", "J"],
+      ["Archaicorders", null],
+      ["Zebraorders", null],
+      ["Unclassified", null],
+    ]
+  );
+
+  const spodosols = tree.orders[0];
+  assert.deepEqual(
+    spodosols.children.map((c) => [c.name, c.code]),
+    [
+      ["Alorthods", "AA"],
+      ["Belorthods", "AB"],
+      ["Orthods", "JE"],
+      ["Andods", null],
+      ["Zebrods", null],
+      ["Unclassified", null],
+    ]
+  );
+
+  const haplorthods = spodosols.children[2].children[0];
+  assert.deepEqual(
+    haplorthods.children.map((c) => [c.name, c.code]),
+    [
+      ["Aquic Haplorthods", "JEJA"],
+      ["Humic Haplorthods", "JEJZZ"],
+      ["Oxyaquic Haplorthods", "JEJZa"],
+      ["Typic Haplorthods", "JEJZd"],
+      ["Albic Haplorthods", null],
+      ["Zebraic Haplorthods", null],
+      ["Unclassified", null],
+    ]
+  );
 });
 
 test("buildTaxonBreadcrumb: builds hashPath through subgroup, stops at missing rank, and handles missing SC", () => {

@@ -3,7 +3,11 @@ import assert from "node:assert/strict";
 
 import { munsellToHex } from "../src/lib/soil-profiles.js";
 import { loadCorpus } from "../src/loader/index.js";
-import { renderProfileSketch } from "../src/render/profile-sketch.js";
+import {
+  CONTACT_HORIZON_RE,
+  renderProfileSketch,
+  resolvePlottableHorizons,
+} from "../src/render/profile-sketch.js";
 
 test("renderProfileSketch: AMADOR renders valid SVG with accurate 10YR fills", async () => {
   const { records } = await loadCorpus({ seriesFilter: ["AMADOR"] });
@@ -302,4 +306,84 @@ test("renderProfileSketch: sketch height scales with profile depth, minimum 320"
   assert.equal(heightOf(mid), 100 * 4 + 80, "100 cm profile is inside the scaling region");
   const veryDeep = renderProfileSketch({ key: "VDEEP", name: "VDEEP", horizons: horizonsTo(200) }).svg;
   assert.equal(heightOf(veryDeep), 640, "200 cm profile stays at the 640 px cap");
+});
+
+test("resolvePlottableHorizons & renderProfileSketch: splices 200 cm bottom onto bottommost Cr/R/Cd contacts only", () => {
+  const crColor = munsellToHex("2.5Y", 7, 4);
+  const aColor = munsellToHex("10YR", 4, 2);
+  assert.ok(crColor && aColor);
+
+  // 1. Bottommost Cr (top 48, bottom null -> 200)
+  const rawCr = { name: "Cr", top: 48, bottom: null, moist_hue: "2.5Y", moist_value: 7, moist_chroma: 4 };
+  const crHorizons = [
+    { name: "A", top: 0, bottom: 48, moist_hue: "10YR", moist_value: 4, moist_chroma: 2 },
+    rawCr,
+  ];
+  const resolvedCr = resolvePlottableHorizons(crHorizons);
+  assert.equal(resolvedCr.length, 2);
+  assert.equal(resolvedCr[1].bottom, 200);
+  assert.equal(rawCr.bottom, null, "must not mutate original raw horizon object");
+
+  const crSketch = renderProfileSketch({ key: "CR_SPLICE", name: "CR_SPLICE", horizons: crHorizons });
+  assert.deepEqual(crSketch.omittedHorizons, []);
+  assert.ok(crSketch.svg.includes(`fill="${crColor}"`));
+  assert.match(crSketch.svg, />Cr<\/text>/);
+  assert.match(crSketch.svg, /height="640"/, "spliced 200 cm depth scales sketch height to 640 px cap");
+
+  // 2. Bottommost 2R (top 210, bottom null -> 235)
+  const twoRHorizons = [
+    { name: "A", top: 0, bottom: 210, moist_hue: "10YR", moist_value: 4, moist_chroma: 2 },
+    { name: "2R", top: 210, bottom: null, moist_hue: "2.5Y", moist_value: 7, moist_chroma: 4 },
+  ];
+  const resolvedTwoR = resolvePlottableHorizons(twoRHorizons);
+  assert.equal(resolvedTwoR.length, 2);
+  assert.equal(resolvedTwoR[1].bottom, 235);
+
+  const twoRSketch = renderProfileSketch({ key: "TWOR_SPLICE", name: "TWOR_SPLICE", horizons: twoRHorizons });
+  assert.deepEqual(twoRSketch.omittedHorizons, []);
+  assert.match(twoRSketch.svg, />2R<\/text>/);
+
+  // 3. Bottommost Cd (top 120, bottom null -> 200)
+  const cdHorizons = [
+    { name: "A", top: 0, bottom: 120, moist_hue: "10YR", moist_value: 4, moist_chroma: 2 },
+    { name: "Cd", top: 120, bottom: null, moist_hue: "2.5Y", moist_value: 7, moist_chroma: 4 },
+  ];
+  const resolvedCd = resolvePlottableHorizons(cdHorizons);
+  assert.equal(resolvedCd.length, 2);
+  assert.equal(resolvedCd[1].bottom, 200);
+
+  const cdSketch = renderProfileSketch({ key: "CD_SPLICE", name: "CD_SPLICE", horizons: cdHorizons });
+  assert.deepEqual(cdSketch.omittedHorizons, []);
+  assert.match(cdSketch.svg, />Cd<\/text>/);
+
+  // 4. Non-contact bottommost C (bottom null -> omitted)
+  const bottomC = { name: "C", top: 60, bottom: null, moist_hue: "2.5Y", moist_value: 7, moist_chroma: 4 };
+  const cHorizons = [
+    { name: "A", top: 0, bottom: 60, moist_hue: "10YR", moist_value: 4, moist_chroma: 2 },
+    bottomC,
+  ];
+  assert.equal(resolvePlottableHorizons(cHorizons).length, 1);
+  const cSketch = renderProfileSketch({ key: "C_OMIT", name: "C_OMIT", horizons: cHorizons });
+  assert.deepEqual(cSketch.omittedHorizons, [bottomC]);
+  assert.doesNotMatch(cSketch.svg, />C<\/text>/);
+
+  // 5. Non-bottommost Cr (bottom null -> omitted)
+  const midCr = { name: "Cr", top: 48, bottom: null, moist_hue: "2.5Y", moist_value: 7, moist_chroma: 4 };
+  const midCrHorizons = [
+    { name: "A", top: 0, bottom: 48, moist_hue: "10YR", moist_value: 4, moist_chroma: 2 },
+    midCr,
+    { name: "R", top: 100, bottom: 150, moist_hue: "10YR", moist_value: 5, moist_chroma: 3 },
+  ];
+  assert.deepEqual(
+    resolvePlottableHorizons(midCrHorizons).map((h) => h.name),
+    ["A", "R"]
+  );
+  const midCrSketch = renderProfileSketch({ key: "MID_CR_OMIT", name: "MID_CR_OMIT", horizons: midCrHorizons });
+  assert.deepEqual(midCrSketch.omittedHorizons, [midCr]);
+  assert.doesNotMatch(midCrSketch.svg, />Cr<\/text>/);
+
+  assert.ok(CONTACT_HORIZON_RE.test("Cr"));
+  assert.ok(CONTACT_HORIZON_RE.test("2R"));
+  assert.ok(CONTACT_HORIZON_RE.test("Cd1"));
+  assert.ok(!CONTACT_HORIZON_RE.test("C"));
 });

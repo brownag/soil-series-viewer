@@ -6,7 +6,7 @@
 import { munsellToHex } from "../lib/soil-profiles.js";
 import {
   FALLBACK_HORIZON_COLOR,
-  isPlottableHorizon,
+  resolvePlottableHorizons,
   selectHorizonMunsell,
 } from "../render/profile-sketch.js";
 import { resolveShardLetter } from "./search-index.js";
@@ -62,10 +62,7 @@ export function buildColorStripShards(records) {
         : [];
 
     const strip = [];
-    for (const horizon of rawHorizons) {
-      if (!isPlottableHorizon(horizon)) {
-        continue;
-      }
+    for (const horizon of resolvePlottableHorizons(rawHorizons)) {
       strip.push({
         t: horizon.top,
         b: horizon.bottom,

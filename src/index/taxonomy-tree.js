@@ -89,6 +89,49 @@ function compareCaseInsensitive(a, b) {
 }
 
 /**
+ * Check whether a taxonomy node represents the special "Unclassified" bucket.
+ *
+ * @param {object} node
+ * @returns {boolean}
+ */
+function isUnclassifiedNode(node) {
+  return typeof node?.name === "string" && node.name.trim().toLowerCase() === "unclassified";
+}
+
+/**
+ * Compare taxonomy tree nodes at the same rank:
+ * 1. "Unclassified" always sorts last.
+ * 2. Coded nodes sort before uncoded nodes (obsolete taxa, family nodes).
+ * 3. Coded nodes sort ascending by case-sensitive ASCII / UTF-16 code-unit order,
+ *    tie-breaking case-insensitively by name.
+ * 4. Uncoded nodes sort case-insensitively by name.
+ *
+ * @param {{ name: string, code?: string|null }} a
+ * @param {{ name: string, code?: string|null }} b
+ * @returns {number}
+ */
+function compareTaxonomyNodes(a, b) {
+  const aUnclassified = isUnclassifiedNode(a);
+  const bUnclassified = isUnclassifiedNode(b);
+  if (aUnclassified !== bUnclassified) {
+    return aUnclassified ? 1 : -1;
+  }
+
+  const aHasCode = typeof a.code === "string" && a.code.length > 0;
+  const bHasCode = typeof b.code === "string" && b.code.length > 0;
+  if (aHasCode !== bHasCode) {
+    return aHasCode ? -1 : 1;
+  }
+
+  if (aHasCode && bHasCode) {
+    if (a.code < b.code) return -1;
+    if (a.code > b.code) return 1;
+  }
+
+  return compareCaseInsensitive(a.name, b.name);
+}
+
+/**
  * Extract contiguous taxonomic path from an SC record, stopping at the first missing rank.
  *
  * @param {Record<string, unknown>|null|undefined} sc
@@ -144,7 +187,7 @@ function finalizeNode(internalNode) {
   if (internalNode.childrenMap.size > 0) {
     node.children = Array.from(internalNode.childrenMap.values())
       .map(finalizeNode)
-      .sort((a, b) => compareCaseInsensitive(a.name, b.name));
+      .sort(compareTaxonomyNodes);
   }
 
   if (internalNode.series.length > 0) {
@@ -211,7 +254,7 @@ export function buildTaxonomyTree(records, options = {}) {
 
   const orders = Array.from(orderMap.values())
     .map(finalizeNode)
-    .sort((a, b) => compareCaseInsensitive(a.name, b.name));
+    .sort(compareTaxonomyNodes);
 
   return {
     totalSeries: records.length,

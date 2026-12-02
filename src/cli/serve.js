@@ -95,7 +95,14 @@ export function createStaticServer(rootDir) {
     }
 
     if (filePath) {
-      const body = await fs.readFile(filePath);
+      let body;
+      try {
+        body = await fs.readFile(filePath);
+      } catch {
+        res.writeHead(500, { "Content-Type": "text/plain; charset=utf-8" });
+        res.end(method === "HEAD" ? undefined : "500 Internal Server Error");
+        return;
+      }
       res.writeHead(200, {
         "Content-Type": getMimeType(filePath),
         "Content-Length": body.length,

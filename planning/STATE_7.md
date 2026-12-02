@@ -15,7 +15,7 @@ Plan: `planning/EXECUTION_PLAN_7.md`
 | 1 | 7.1.1 | G33 (`horizonLabelLeaders: true`) | done | `02147ff` |
 | 1 | 7.1.2 | G34 (`SOIL_PROFILES_REF` + version guard) | done | `27f90d9` |
 | 1 | 7.1.3 | G15 (`src/render/not-found-page.js`) | done | `0d503b6` |
-| 2 | 7.2.1 | G15 (emit `404.html` in `build.js`) | in_progress | — |
+| 2 | 7.2.1 | G15 (emit `404.html` in `build.js`) | done | `17e064d` |
 
 ## Task Reports
 
@@ -36,3 +36,12 @@ Plan: `planning/EXECUTION_PLAN_7.md`
 - **Files:** `src/render/not-found-page.js`, `test/not-found-page.test.js`
 - **Tests:** `node --test test/not-found-page.test.js` — 9/9 pass
 - **Notes:** Added `resolveCanonicalSeriesPath()`, `deriveBasePath()`, and `renderNotFoundPage()` with zero-dependency inline `HEAD`-probe redirector and fallback home search link. Ready for `7.2.1` integration in `build.js`.
+
+### 7.2.1
+- **Status:** done (`17e064d`)
+- **Files:** `src/cli/build.js`, `test/build-cli.test.js`
+- **Tests:** `node --test test/build-cli.test.js` — 5/5 pass
+- **Notes:** Wired `renderNotFoundPage()` into `buildSite()` to emit root `404.html` alongside `index.html`.
+
+## Full Suite Verification
+- `node --test test/*.test.js` — 192/193 pass (sole failure is pre-existing local `test/loader.test.js:164` SCDB row count `26573 !== 26668`). Zero regressions.

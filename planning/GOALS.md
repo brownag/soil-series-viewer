@@ -51,9 +51,6 @@ Source State: `planning/STATE_9.md` (Orchestrations 1–9 complete; PR #16 merge
 
 ## Sequenced Goals (Dependency DAG)
 
-- **[G59]** When SC `mlraoffice` is null, the Regional Office facet falls back to the OSD SSRO line, labeled as derived (e.g. "Southwest (from OSD)"), never overriding a non-null SC value.
-  - Depends on: G58 (complete; `evidenceByCode["SC-OFFICE"]`); requires an explicit data-policy exception for display-side derivation.
-
 - **[G35]** `docs/cross-site-urls.md` defines the same-origin URL & deep-link contract for `openssurgo.org`: `/` (`soillite`), `/OSD` (`soil-series-viewer`), `/DST` (`DST`) — canonical paths, `?series=<name>` / `?taxon=<code>` params, name encoding/casing (matching `seriesNameToKey()`), the `/api/series/{name}` shape, and configurable base URLs.
   - Depends on: None. Draft exists on unpushed local branch `docs/cross-site-urls` (`e61322b`, plus cross-site plan `d314f8c`/`38ac07c` saved as `EXECUTION_PLAN_8.md`, which now collides with main's Orchestration 8 — rename to `_10` when landing).
   - Unblocks: G36, G37, G40, G41, then G26, G38, G39.
@@ -82,6 +79,8 @@ Source State: `planning/STATE_9.md` (Orchestrations 1–9 complete; PR #16 merge
 
 ## Deferred
 
+- **[G59]** When SC `mlraoffice` is null, the Regional Office facet falls back to the OSD SSRO line, labeled as derived (e.g. "Southwest (from OSD)"), never overriding a non-null SC value.
+  - Trigger: Upstream office-mapping fix (in progress by maintainer) lands; re-run the G58 `SC-OFFICE` count. Use SKB as is until then — no display-side derivation.
 - **[G21]** Series extent map and survey-area list from SSURGO (`mupolygon`, `area_series`) or `series-extent` FlatGeobuf.
   - Trigger: Decision to add SSURGO DuckDB (126 GB) or `series-extent` FGB as a post-v1 build input.
 - **[G22]** Siblings panel computed from SSURGO map-unit co-occurrence.
@@ -111,7 +110,7 @@ Source State: `planning/STATE_9.md` (Orchestrations 1–9 complete; PR #16 merge
 
 - **[G62]** NASIS SC Update tool writes `soilseries.mlraoffice` for established series (region shows assigned in the tool, e.g. Southwest, but the column is blank).
   - Status: Blocked / External Watch
-  - Reason: NASIS-side defect; report with the 279-series list (from G58) and one Southwest example. Viewer impact is mitigated by G58/G59.
+  - Reason: NASIS-side defect; report with the 279-series list (from G58) and one Southwest example. Viewer impact is flagged by G58; G59 deferred pending the upstream fix.
 - **[G61]** `../SoilKnowledgeBase` drops JSON for series deleted from SC.
   - Status: Blocked / External Watch
   - Reason: Upstream repo; G56 makes it unnecessary for the viewer.

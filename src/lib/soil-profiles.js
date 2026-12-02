@@ -32,8 +32,10 @@ export const SOIL_PROFILES_VERSION = readSoilProfilesVersion(
 
 function parseSemver(version) {
   if (typeof version !== "string") return null;
-  const match = version.trim().match(/^v?(\d+)\.(\d+)\.(\d+)/);
-  return match ? [Number(match[1]), Number(match[2]), Number(match[3])] : null;
+  const match = version.trim().match(/^v?(\d+)\.(\d+)\.(\d+)(-[^+]+)?/);
+  return match
+    ? [Number(match[1]), Number(match[2]), Number(match[3]), Boolean(match[4])]
+    : null;
 }
 
 /**
@@ -46,7 +48,9 @@ export function isVersionAtLeast(actual, minimum) {
   for (let i = 0; i < 3; i += 1) {
     if (a[i] !== b[i]) return a[i] > b[i];
   }
-  return true;
+  // ponytail: a prerelease sorts below its release; prerelease identifiers are
+  // not ordered against each other (fine while the minimum is a plain release).
+  return !a[3] || b[3];
 }
 
 const require = createRequire(import.meta.url);

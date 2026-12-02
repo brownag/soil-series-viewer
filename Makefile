@@ -23,7 +23,7 @@ build-incremental: ## Incrementally build changed series into $(OUT)
 	$(NODE) src/cli/build.js --out $(OUT) --incremental
 
 build-sample: ## Build a small sample subset ($(SERIES)) into $(OUT)
-	$(NODE) src/cli/build.js --series $(SERIES) --out $(OUT)
+	$(NODE) src/cli/build.js --series "$(SERIES)" --out "$(OUT)"
 
 pagefind: ## Index $(OUT) with Pagefind for full-text search
 	npx --yes pagefind --site $(OUT)

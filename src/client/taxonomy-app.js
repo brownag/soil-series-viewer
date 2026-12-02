@@ -274,7 +274,8 @@ export function renderTaxonCardHtml(child, parentHashPath = "") {
   const count = Number.isFinite(Number(child?.count)) ? Number(child.count) : 0;
   const countLabel = `${count.toLocaleString("en-US")} ${count === 1 ? "series" : "series"}`;
 
-  const isObsolete = !code && KST_CODED_RANKS.has(rank) && name !== "Unclassified";
+  const isObsolete =
+    !code && KST_CODED_RANKS.has(rank) && name.trim().toLowerCase() !== "unclassified";
   const codeHtml = code
     ? `<span class="tax-card-code">${escapeHtml(code)}</span>`
     : isObsolete

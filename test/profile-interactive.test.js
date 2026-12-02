@@ -120,6 +120,49 @@ test("buildInteractiveProfileData extracts AMADOR metadata and dynamic Munsell c
   assert.equal(data.horizons[3].munsell, "2.5Y 7/4");
 });
 
+test("buildInteractiveProfileData splices bottom depth for bottommost Cr/R/Cd contacts missing bottom", () => {
+  const rec = {
+    key: "CONTACT_TEST",
+    name: "CONTACT TEST",
+    sc: { taxclname: "Loamy, mixed, thermic Typic Haploxerepts" },
+    horizons: [
+      { name: "A", top: 0, bottom: 20, moist_hue: "10YR", moist_value: 4, moist_chroma: 2 },
+      { name: "Cr", top: 20, bottom: null, moist_hue: "2.5Y", moist_value: 7, moist_chroma: 4 },
+    ],
+  };
+  const data = buildInteractiveProfileData(rec);
+  assert.equal(data.horizons.length, 2);
+  assert.equal(data.horizons[1].name, "Cr");
+  assert.equal(data.horizons[1].top, 20);
+  assert.equal(data.horizons[1].bottom, 200);
+
+  const deepRec = {
+    key: "DEEP_R",
+    name: "DEEP R",
+    horizons: [
+      { name: "A", top: 0, bottom: 210 },
+      { name: "2R", top: 210, bottom: null },
+    ],
+  };
+  const deepData = buildInteractiveProfileData(deepRec);
+  assert.equal(deepData.horizons.length, 2);
+  assert.equal(deepData.horizons[1].bottom, 235);
+});
+
+test("buildInteractiveProfileData omits non-contact bottommost horizon with missing bottom", () => {
+  const rec = {
+    key: "NON_CONTACT",
+    name: "NON CONTACT",
+    horizons: [
+      { name: "A", top: 0, bottom: 20 },
+      { name: "C", top: 20, bottom: null },
+    ],
+  };
+  const data = buildInteractiveProfileData(rec);
+  assert.equal(data.horizons.length, 1);
+  assert.equal(data.horizons[0].name, "A");
+});
+
 test("buildInteractiveProfileData applies SKB-9 color fallback, SKB-10 depth omission, and effervescence", () => {
   const expectedDryColor = munsellToHex("10YR", 7, 2);
   assert.ok(expectedDryColor);

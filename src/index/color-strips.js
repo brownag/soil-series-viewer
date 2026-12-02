@@ -74,14 +74,15 @@ export function buildColorStripShards(records) {
       });
     }
 
-    if (strip.length === 0) {
-      continue;
-    }
-
     const letter = resolveShardLetter(record);
     if (!shards[letter]) {
       shards[letter] = {};
     }
+
+    if (strip.length === 0) {
+      continue;
+    }
+
     shards[letter][key] = strip;
   }
 

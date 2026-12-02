@@ -29,8 +29,8 @@ export const FACET_FIELDS = Object.freeze([
   Object.freeze({ name: "ceactcl", label: "CEC Activity Class", group: "family", primary: false }),
   Object.freeze({ name: "reaction", label: "Reaction Class", group: "family", primary: false }),
   Object.freeze({ name: "tempcl", label: "Temperature Class", group: "family", primary: false }),
-  Object.freeze({ name: "state", label: "State / Area", group: "regional", primary: false }),
   Object.freeze({ name: "mlraoffice", label: "Regional Office", group: "regional", primary: false }),
+  Object.freeze({ name: "state", label: "State / Area", group: "regional", primary: false }),
   Object.freeze({ name: "mlra", label: "MLRA", group: "regional", primary: false }),
 ]);
 
@@ -182,7 +182,7 @@ export function renderHomePage(options = {}) {
     `            </div>`,
     `          </details>`,
     `          <details class="facet-collapse" open>`,
-    `            <summary>Regional Facets</summary>`,
+    `            <summary>Spatial Facets</summary>`,
     `            <div class="home-facets-body">`,
     regionalFacetHtml,
     `            </div>`,

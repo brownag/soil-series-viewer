@@ -162,6 +162,25 @@ function renderHorizonHtml(horizon) {
 }
 
 /**
+ * Render an SVG/PNG export toolbar wired by `src/client/profile-interactive.js`.
+ *
+ * @param {"sketch"|"compare"} target
+ * @param {string} label
+ * @param {boolean} [hidden=false]
+ * @returns {string}
+ */
+export function renderExportToolbar(target, label, hidden = false) {
+  return (
+    `<div class="osd-export no-print" data-export="${target}" data-pagefind-ignore${hidden ? " hidden" : ""}>` +
+    `<select class="osd-export-theme" aria-label="Export theme for ${label}">` +
+    `<option value="light">Light</option><option value="dark">Dark</option></select>` +
+    `<button type="button" data-export-format="svg" aria-label="Download ${label} as SVG">SVG</button>` +
+    `<button type="button" data-export-format="png" aria-label="Download ${label} as PNG">PNG</button>` +
+    `</div>`
+  );
+}
+
+/**
  * Render the TYPICAL PEDON section with optional side-by-side profile sketch.
  *
  * @param {string} label
@@ -186,7 +205,7 @@ function renderTypicalPedonSection(label, content, horizons, sketchSvg) {
     : "";
 
   const sketchHtml = hasSketch
-    ? `\n    <div class="osd-pedon-sketch">${sketchSvg}</div>`
+    ? `\n    <div class="osd-pedon-sketch">${sketchSvg}${renderExportToolbar("sketch", "profile sketch")}</div>`
     : "";
 
   return [
@@ -446,6 +465,7 @@ export function renderSeriesPage(record, options = {}) {
     `    <div class="osd-compare-bar no-print" data-pagefind-ignore>`,
     `      <button type="button" id="osd-compare-toggle" class="osd-compare-toggle no-print" data-pagefind-ignore aria-pressed="false">Pin to Compare</button>`,
     `      <span class="osd-compare-hint">Pin up to 4 series to compare profile strips side by side.</span>`,
+    `      ${renderExportToolbar("compare", "pinned comparison", true)}`,
     `    </div>`,
     `    <section id="osd-compare-tray" class="osd-compare-tray no-print" data-pagefind-ignore aria-label="Pinned profile comparison" hidden></section>`,
     `    <div class="osd-content" data-pagefind-body>${pagefindMetaBlock}`,

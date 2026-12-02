@@ -371,6 +371,37 @@ a.osd-series-link:hover {
   cursor: default;
 }
 
+.osd-export {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+  font-family: var(--usda-font-chrome);
+  font-size: var(--usda-font-chrome-size);
+}
+
+.osd-compare-bar .osd-export {
+  margin: 0 0 0 auto;
+}
+
+.osd-export[hidden] {
+  display: none;
+}
+
+.osd-export select,
+.osd-export button {
+  font: inherit;
+  padding: 2px 6px;
+  color: var(--usda-text);
+  background-color: var(--usda-surface-bg);
+  border: 1px solid var(--usda-table-border);
+  cursor: pointer;
+}
+
+.osd-export button:hover {
+  background-color: #eef6ee;
+}
+
 .osd-compare-tray {
   margin: 0 0 12px;
   padding: 8px;

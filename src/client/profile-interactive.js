@@ -4,6 +4,12 @@
  * Zero Node-only imports: runs natively in browsers and `node:test`.
  */
 
+import {
+  applyExportTheme,
+  downloadExport,
+  exportFilename,
+  renderComparisonExportSvg,
+} from "./profile-export.js";
 import { renderStripSvg } from "./strip-svg.js";
 
 export const COMPARE_STORAGE_KEY = "osd-compare-series";
@@ -549,6 +555,39 @@ export function initProfileInteractive(
 
   const toggleBtn = doc.getElementById("osd-compare-toggle");
   const trayEl = doc.getElementById("osd-compare-tray");
+  const exportEls =
+    typeof doc.querySelectorAll === "function" ? Array.from(doc.querySelectorAll("[data-export]")) : [];
+  const prefersDark = Boolean(globalThis.matchMedia?.("(prefers-color-scheme: dark)")?.matches);
+
+  for (const exportEl of exportEls) {
+    const themeSelect = exportEl.querySelector?.(".osd-export-theme");
+    if (themeSelect && prefersDark) {
+      themeSelect.value = "dark";
+    }
+    exportEl.addEventListener?.("click", (event) => {
+      const format = event?.target?.closest?.("[data-export-format]")?.getAttribute("data-export-format");
+      if (!format) {
+        return;
+      }
+      const theme = themeSelect?.value === "dark" ? "dark" : "light";
+      let svg = "";
+      let stem = "";
+      if (exportEl.getAttribute("data-export") === "compare") {
+        const pinned = loadPinnedProfiles(storage);
+        svg = renderComparisonExportSvg(pinned, { theme });
+        stem = exportFilename(["compare", ...pinned.map((p) => p.key), theme]);
+      } else {
+        const svgEl = doc.querySelector(".osd-pedon-sketch svg");
+        if (svgEl) {
+          svg = applyExportTheme(new XMLSerializer().serializeToString(svgEl), theme);
+        }
+        stem = exportFilename([profileData?.key || "profile", "profile", theme]);
+      }
+      if (svg) {
+        downloadExport(doc, svg, format, stem).catch((err) => console.error("[osd] export failed", err));
+      }
+    });
+  }
 
   function syncCompareUi() {
     const pinned = loadPinnedProfiles(storage);
@@ -569,6 +608,12 @@ export function initProfileInteractive(
       const html = renderComparisonTrayHtml(pinned, currentKey);
       trayEl.innerHTML = html;
       trayEl.hidden = pinned.length === 0;
+    }
+
+    for (const exportEl of exportEls) {
+      if (exportEl.getAttribute?.("data-export") === "compare") {
+        exportEl.hidden = pinned.length === 0;
+      }
     }
   }
 

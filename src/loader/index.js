@@ -213,21 +213,17 @@ export async function loadCorpus(options = {}) {
     indexSkbFiles(skbDir, filterKeys),
   ]);
 
+  // G56: SC is the publication list; SKB only enriches. SKB-only keys are
+  // series deleted from SC and must not be published.
   const allKeysSet = new Set();
-  if (filterKeys !== null) {
-    for (const key of filterKeys) {
-      if (scMap.has(key) || skbFileMap.has(key)) {
-        allKeysSet.add(key);
-      }
-    }
-  } else {
-    for (const key of scMap.keys()) {
-      allKeysSet.add(key);
-    }
-    for (const key of skbFileMap.keys()) {
+  for (const key of filterKeys ?? scMap.keys()) {
+    if (scMap.has(key)) {
       allKeysSet.add(key);
     }
   }
+  const skbOnlyKeys = Array.from(skbFileMap.keys())
+    .filter((key) => !scMap.has(key))
+    .sort();
 
   let keys = Array.from(allKeysSet).sort();
   if (typeof limit === "number" && limit >= 0) {
@@ -258,32 +254,28 @@ export async function loadCorpus(options = {}) {
   let totalSkb = 0;
   let matchedTotal = 0;
   let scOnly = 0;
-  let skbOnly = 0;
 
   const records = keys.map((key) => {
-    const sc = scMap.get(key) ?? null;
+    const sc = scMap.get(key);
     const skb = skbByKey.get(key) ?? null;
     const skbPath = skbFileMap.get(key) ?? null;
-    const hasSc = sc !== null;
     const hasSkb = skb !== null;
-    const status = hasSc ? (sc.soilseriesstatus ?? "Unknown") : "Unclassified";
+    const status = sc.soilseriesstatus ?? "Unknown";
 
-    if (hasSc) totalSc++;
+    totalSc++;
     if (hasSkb) totalSkb++;
 
-    if (hasSc && hasSkb) {
+    if (hasSkb) {
       matchedTotal++;
       matchedByStatus[status] = (matchedByStatus[status] ?? 0) + 1;
-    } else if (hasSc) {
+    } else {
       scOnly++;
       scOnlyByStatus[status] = (scOnlyByStatus[status] ?? 0) + 1;
-    } else if (hasSkb) {
-      skbOnly++;
     }
 
     return {
       key,
-      name: sc?.soilseriesname ?? skb?.SERIES ?? key,
+      name: sc.soilseriesname ?? skb?.SERIES ?? key,
       letter: key[0],
       status,
       sc,
@@ -291,7 +283,7 @@ export async function loadCorpus(options = {}) {
       skbPath,
       horizons: skb?.HORIZONS ?? [],
       site: skb?.SITE ?? [],
-      hasSc,
+      hasSc: true,
       hasSkb,
     };
   });
@@ -301,12 +293,13 @@ export async function loadCorpus(options = {}) {
     report: {
       totalRecords: records.length,
       totalSc,
-      totalSkb,
+      totalSkb: totalSkb + skbOnlyKeys.length,
       matchedTotal,
       matchedByStatus,
       scOnly,
       scOnlyByStatus,
-      skbOnly,
+      skbOnly: skbOnlyKeys.length,
+      skbOnlyKeys,
     },
   };
 }

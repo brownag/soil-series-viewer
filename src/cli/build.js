@@ -322,6 +322,11 @@ export async function buildSite(options = {}) {
     seriesFilter,
     limit,
   });
+  if (report.skbOnly > 0) {
+    console.warn(
+      `Skipped ${report.skbOnly} SKB-only series (not in SC): ${report.skbOnlyKeys.join(" ")}`
+    );
+  }
 
   const resolvedOut = path.resolve(outDir);
   const assetsDir = path.join(resolvedOut, "assets");
@@ -513,6 +518,12 @@ export async function buildSite(options = {}) {
     );
   }
 
+  // Full builds drop pages for series no longer published (deleted from SC),
+  // which an incremental build restored from cache would otherwise keep.
+  const isFullBuild = !(seriesFilter?.length > 0) && typeof limit !== "number";
+  const prunedKeys = isFullBuild ? await pruneUnpublished(osdDocsRoot, records) : [];
+  for (const key of prunedKeys) delete nextHashes[key];
+
   if (incremental) {
     await saveBuildCache(resolvedCachePath, {
       templateVersion,
@@ -528,6 +539,7 @@ export async function buildSite(options = {}) {
     outDir: resolvedOut,
     builtCount,
     rebuiltCount,
+    prunedKeys,
     skippedCount,
     txtCopied,
     jsonCopied,
@@ -542,6 +554,29 @@ export async function buildSite(options = {}) {
       countsByCode: qaReport.countsByCode,
     },
   };
+}
+
+/**
+ * Delete `OSD_Docs/<L>/<KEY>.{html,txt,json}` files whose key is not a current record.
+ *
+ * @param {string} osdDocsRoot
+ * @param {Array<{ key: string }>} records
+ * @returns {Promise<string[]>} sorted keys whose files were removed
+ */
+async function pruneUnpublished(osdDocsRoot, records) {
+  const keep = new Set(records.map((r) => r.key));
+  const pruned = new Set();
+  const letters = await fsp.readdir(osdDocsRoot, { withFileTypes: true }).catch(() => []);
+  for (const dir of letters.filter((d) => d.isDirectory())) {
+    const dirPath = path.join(osdDocsRoot, dir.name);
+    for (const file of await fsp.readdir(dirPath)) {
+      const key = file.slice(0, file.lastIndexOf("."));
+      if (!/\.(html|txt|json)$/.test(file) || keep.has(key)) continue;
+      await fsp.rm(path.join(dirPath, file));
+      pruned.add(key);
+    }
+  }
+  return Array.from(pruned).sort();
 }
 
 async function main() {
@@ -563,6 +598,9 @@ async function main() {
     return;
   }
   const summary = await buildSite(args);
+  if (summary.prunedKeys.length > 0) {
+    console.log(`Pruned ${summary.prunedKeys.length} unpublished series: ${summary.prunedKeys.join(" ")}`);
+  }
   console.log(
     `Built ${summary.builtCount} series pages (${summary.txtCopied} txt, ${summary.jsonCopied} json) into ${summary.outDir}`
   );

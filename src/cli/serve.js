@@ -63,7 +63,8 @@ async function resolveFile(rootDir, urlPathname) {
     if (stat.isDirectory()) {
       const indexFile = path.join(candidate, "index.html");
       const indexStat = await fs.stat(indexFile);
-      return indexStat.isFile() ? indexFile : null;
+      if (!indexStat.isFile()) return null;
+      return decoded.endsWith("/") ? indexFile : { redirect: true };
     }
     return stat.isFile() ? candidate : null;
   } catch {
@@ -83,8 +84,15 @@ export function createStaticServer(rootDir) {
       return;
     }
 
-    const pathname = (req.url || "/").split(/[?#]/, 1)[0];
+    const url = req.url || "/";
+    const pathname = url.split(/[?#]/, 1)[0];
     const filePath = await resolveFile(resolvedRoot, pathname);
+
+    if (filePath?.redirect) {
+      res.writeHead(301, { Location: pathname + "/" + url.slice(pathname.length) });
+      res.end();
+      return;
+    }
 
     if (filePath) {
       const body = await fs.readFile(filePath);

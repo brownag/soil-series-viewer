@@ -51,9 +51,10 @@ test("CLI --help documents --pagefind flag", async () => {
   assert.match(stdout, /--pagefind/);
 });
 
-test("CLIENT_ASSET_FILES includes filter-state.js, fulltext-search.js, and profile-interactive.js in sorted order", () => {
+test("CLIENT_ASSET_FILES includes filter-state.js, fulltext-search.js, profile-html-export.js, and profile-interactive.js in sorted order", () => {
   assert.ok(CLIENT_ASSET_FILES.includes("filter-state.js"));
   assert.ok(CLIENT_ASSET_FILES.includes("fulltext-search.js"));
+  assert.ok(CLIENT_ASSET_FILES.includes("profile-html-export.js"));
   assert.ok(CLIENT_ASSET_FILES.includes("profile-interactive.js"));
   const sorted = [...CLIENT_ASSET_FILES].sort();
   assert.deepEqual(CLIENT_ASSET_FILES, sorted);
@@ -128,10 +129,12 @@ test("buildSite emits manifest.json, deterministic sw.js, client modules, and in
   for (const relPath of [
     "client/filter-state.js",
     "client/fulltext-search.js",
+    "client/profile-html-export.js",
     "client/profile-interactive.js",
     "client/strip-svg.js",
     "assets/filter-state.js",
     "assets/fulltext-search.js",
+    "assets/profile-html-export.js",
     "assets/profile-interactive.js",
   ]) {
     const fullPath = path.join(outA, relPath);
@@ -158,6 +161,7 @@ test("buildSite emits manifest.json, deterministic sw.js, client modules, and in
   assert.equal(profileData.key, "AMADOR");
   assert.ok(Array.isArray(profileData.horizons) && profileData.horizons.length > 0);
   assert.ok(amadorHtml.includes('src="../../client/profile-interactive.js"'));
+  assert.ok(amadorHtml.includes('data-export-html="AMADOR.html"'));
   assert.ok(amadorHtml.includes('href="../../manifest.json"'));
   assert.ok(amadorHtml.includes("../../sw.js"));
 

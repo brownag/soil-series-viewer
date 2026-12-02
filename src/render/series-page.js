@@ -330,6 +330,9 @@ export function renderSeriesPage(record, options = {}) {
       `<a href="${escapeHtml(encodeHrefFilename(jsonFile))}" download="${escapeHtml(jsonFile)}">Parsed JSON (.json)</a>`
     );
   }
+  downloadLinks.push(
+    `<button type="button" class="osd-download-btn no-print" data-export-html="${escapeHtml(key)}.html">Profile HTML (.html)</button>`
+  );
   const downloadsHtml =
     downloadLinks.length > 0
       ? `\n      <div class="osd-downloads">${downloadLinks.join(" ")}</div>`

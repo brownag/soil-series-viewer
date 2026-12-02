@@ -122,6 +122,7 @@ export const CLIENT_ASSET_FILES = Object.freeze([
   "glossary-app.js",
   "home-app.js",
   "profile-export.js",
+  "profile-html-export.js",
   "profile-interactive.js",
   "search-engine.js",
   "strip-svg.js",

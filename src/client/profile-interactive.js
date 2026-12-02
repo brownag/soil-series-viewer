@@ -10,6 +10,10 @@ import {
   exportFilename,
   renderComparisonExportSvg,
 } from "./profile-export.js";
+import {
+  buildStandaloneProfileHtml,
+  triggerHtmlDownload,
+} from "./profile-html-export.js";
 import { renderStripSvg } from "./strip-svg.js";
 
 export const COMPARE_STORAGE_KEY = "osd-compare-series";
@@ -586,6 +590,24 @@ export function initProfileInteractive(
       if (svg) {
         downloadExport(doc, svg, format, stem).catch((err) => console.error("[osd] export failed", err));
       }
+    });
+  }
+
+  const htmlExportBtns =
+    typeof doc.querySelectorAll === "function"
+      ? Array.from(doc.querySelectorAll("[data-export-html]"))
+      : [];
+  for (const btn of htmlExportBtns) {
+    if (!btn || typeof btn.addEventListener !== "function") {
+      continue;
+    }
+    btn.addEventListener("click", () => {
+      const attrName =
+        typeof btn.getAttribute === "function" ? btn.getAttribute("data-export-html") : "";
+      const fallbackName = `${profileData?.key || "profile"}.html`;
+      const filename = attrName && attrName.trim() ? attrName.trim() : fallbackName;
+      const html = buildStandaloneProfileHtml(doc);
+      triggerHtmlDownload(html, filename, doc);
     });
   }
 

@@ -13,6 +13,7 @@ import {
   CLIENT_ASSET_FILES,
   buildSite,
   parseCliArgs,
+  sourceSnapshotDate,
 } from "../src/cli/build.js";
 
 const execFileAsync = promisify(execFile);
@@ -262,4 +263,16 @@ test("G56: SKB-only series are reported, not published, and pruned from a restor
   assert.ok(fs.existsSync(path.join(outDir, "OSD_Docs/A/AMADOR.html")));
   const cache = JSON.parse(await fsp.readFile(path.join(outDir, ".build-cache.json"), "utf8"));
   assert.deepEqual(Object.keys(cache.hashes), ["AMADOR"]);
+
+  // G57: fixture sources are not git checkouts, so snapshot dates are null.
+  const qa = JSON.parse(await fsp.readFile(path.join(outDir, "data/qa-report.json"), "utf8"));
+  assert.equal(qa.sourceDates.sc, null);
+  assert.equal(qa.sourceDates.skb, null);
+});
+
+test("G57: sourceSnapshotDate reads the last git commit date of a file or directory", () => {
+  assert.match(sourceSnapshotDate(path.join(REPO_ROOT, "package.json")), /^\d{4}-\d{2}-\d{2}$/);
+  assert.match(sourceSnapshotDate(path.join(REPO_ROOT, "src")), /^\d{4}-\d{2}-\d{2}$/);
+  assert.equal(sourceSnapshotDate(os.tmpdir()), null);
+  assert.equal(sourceSnapshotDate(path.join(REPO_ROOT, "no-such-file")), null);
 });

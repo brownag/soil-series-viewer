@@ -69,6 +69,7 @@ function renderFacetSelectGroup(field) {
  * @param {string} [options.title="Official Soil Series Descriptions & Series Classification"]
  * @param {string} [options.subtitle]
  * @param {number|null} [options.totalCount=null]
+ * @param {Record<string, string|null>} [options.sourceDates] Upstream snapshot dates keyed `sc`/`osd`/`skb`
  * @returns {string} Complete HTML document
  */
 export function renderHomePage(options = {}) {
@@ -85,6 +86,13 @@ export function renderHomePage(options = {}) {
     typeof opts.totalCount === "number" && Number.isFinite(opts.totalCount)
       ? `Loading ${opts.totalCount.toLocaleString("en-US")} series...`
       : "Loading series index...";
+
+  const SOURCE_LABELS = { sc: "SC", osd: "OSD", skb: "SKB" };
+  const snapshotText = Object.entries(opts.sourceDates ?? {})
+    .filter(([, date]) => date)
+    .map(([src, date]) => escapeHtml(`${SOURCE_LABELS[src] ?? src} ${date}`))
+    .join(" &middot; ");
+  const snapshotHtml = snapshotText ? `<br>Data snapshots: ${snapshotText}` : "";
 
   const primaryFacetHtml = FACET_FIELDS.filter((field) => field.group === "primary")
     .map(renderFacetSelectGroup)
@@ -203,7 +211,7 @@ export function renderHomePage(options = {}) {
     `        </div>`,
     `      </main>`,
     `    </div>`,
-    `    <footer class="home-footer">USDA-NRCS National Cooperative Soil Survey &mdash; Official Soil Series Descriptions &amp; Series Classification</footer>`,
+    `    <footer class="home-footer">USDA-NRCS National Cooperative Soil Survey &mdash; Official Soil Series Descriptions &amp; Series Classification${snapshotHtml}</footer>`,
     `  </div>`,
     `  <script type="module" src="${escapeHtml(appScriptSrc)}"></script>`,
     `  ${renderSwRegisterScript("./")}`,

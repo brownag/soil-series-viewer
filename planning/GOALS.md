@@ -39,6 +39,7 @@ Source State: `planning/STATE_9.md` (Orchestrations 1–9 complete; PR #16 merge
 - **[G34]** `src/lib/soil-profiles.js` enforces `MIN_SOIL_PROFILES_VERSION = "0.4.0"`. CI still clones SoilProfiles.js `main`, but an incompatible bundle fails loudly.
 - **[G49]** Series pages export standalone profile HTML (`.html`) alongside `.txt`/`.json` (`src/client/profile-html-export.js`) — completed in Orchestration 9 (`ca3a5b1`, `19c6e76`; PR #16).
 - **[G54]** Subgroup views group/filter families by family class (`fc` metadata in `taxonomy-tree.json`, `.tax-family-controls`) — completed in Orchestration 9 (`4ca471d`, `8a62ae1`; PR #16).
+- **[G57]** Local `../OSDRegistry` (2026-11-30) and `../SoilKnowledgeBase` (2026-12-01) match upstream; the build records each source's last-commit date as `sourceDates` in `data/qa-report.json` and the home-page footer (`sourceSnapshotDate()` in `src/cli/build.js`). Series-page footers omit it so incremental builds don't serve stale dates.
 
 ## Circled Goal (Active)
 
@@ -49,10 +50,8 @@ Source State: `planning/STATE_9.md` (Orchestrations 1–9 complete; PR #16 merge
 
 ## Sequenced Goals (Dependency DAG)
 
-- **[G57]** Local `../OSDRegistry` / `../SoilKnowledgeBase` clones match upstream (local `SCDB.csv` was 2025-09-15; upstream refreshed 2026-11-30), and the build records each source's snapshot date in `data/qa-report.json` and the site footer.
-  - Depends on: None (first action of G56; unblocks G58, G59 measurements on current data).
 - **[G58]** `data/qa-report.json` (`src/qa/detect.js`) flags Established series with null SC `mlraoffice`, attaching the office named in the OSD "SSRO responsible" line as evidence (279 such series in NASIS on 2026-12-02: 164 AK, 178 established 2024–2026).
-  - Depends on: G57
+  - Depends on: G57 (complete)
 - **[G59]** When SC `mlraoffice` is null, the Regional Office facet falls back to the OSD SSRO line, labeled as derived (e.g. "Southwest (from OSD)"), never overriding a non-null SC value.
   - Depends on: G58 (evidence list); requires an explicit data-policy exception for display-side derivation.
 

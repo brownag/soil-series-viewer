@@ -4,6 +4,7 @@
  * index and color-strip shards, and writes `index.html` + `OSD_Docs/<L>/<KEY>.html`.
  */
 
+import { execFileSync } from "node:child_process";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import fsp from "node:fs/promises";
@@ -361,7 +362,12 @@ export async function buildSite(options = {}) {
   const searchIndex = buildSearchIndex(records);
   const stripShards = buildColorStripShards(records);
   const shardEntries = Object.entries(stripShards);
-  const homeHtml = renderHomePage({ totalCount: records.length });
+  const sourceDates = {
+    sc: sourceSnapshotDate(scPath),
+    osd: sourceSnapshotDate(osdTxtDir),
+    skb: sourceSnapshotDate(skbDir),
+  };
+  const homeHtml = renderHomePage({ totalCount: records.length, sourceDates });
   const notFoundHtml = renderNotFoundPage({ basePath });
   const manifestJson = buildWebManifest();
   const swStaticFiles = [
@@ -396,7 +402,7 @@ export async function buildSite(options = {}) {
   for (const record of records) {
     issuesByKey.set(record.key, detectRecordIssues(record));
   }
-  const qaReport = buildQaReport(records, issuesByKey);
+  const qaReport = { ...buildQaReport(records, issuesByKey), sourceDates };
 
   await Promise.all([
     fsp.writeFile(path.join(resolvedOut, "index.html"), homeHtml, "utf8"),
@@ -554,6 +560,28 @@ export async function buildSite(options = {}) {
       countsByCode: qaReport.countsByCode,
     },
   };
+}
+
+/**
+ * Date (`YYYY-MM-DD`) of the last git commit touching an upstream file or
+ * directory: the snapshot the build was made from. File mtimes only record
+ * when the repo was cloned. Returns null outside a git checkout.
+ *
+ * @param {string} p
+ * @returns {string|null}
+ */
+export function sourceSnapshotDate(p) {
+  try {
+    const isDir = fs.statSync(p).isDirectory();
+    const out = execFileSync(
+      "git",
+      ["-C", isDir ? p : path.dirname(p), "log", "-1", "--format=%cs", "--", isDir ? "." : path.basename(p)],
+      { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }
+    ).trim();
+    return /^\d{4}-\d{2}-\d{2}$/.test(out) ? out : null;
+  } catch {
+    return null;
+  }
 }
 
 /**

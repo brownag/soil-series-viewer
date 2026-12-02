@@ -153,7 +153,7 @@ export function resolveCanonicalSeriesPath(pathname, basePath = "/") {
     .toUpperCase()
     .replace(/[\s\-_]+/g, "_")
     .replaceAll("`", "@")
-    .replace(/[^A-Z0-9_.@]/g, "")
+    .replace(/[^A-Z0-9_.@']/g, "")
     .replace(/_+$/g, "");
 
   if (!key || !/^[A-Z]/.test(key)) {

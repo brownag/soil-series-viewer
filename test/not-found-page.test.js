@@ -73,6 +73,10 @@ test("resolveCanonicalSeriesPath: spaces, hyphens, underscores, and punctuation"
     "OSD_Docs/M/MT._AIRY.html"
   );
   assert.equal(resolveCanonicalSeriesPath("/kana`a"), "OSD_Docs/K/KANA%40A.html");
+  assert.equal(
+    resolveCanonicalSeriesPath("/osd/o/O%27BRIEN.html"),
+    "OSD_Docs/O/O'BRIEN.html"
+  );
 });
 
 test("resolveCanonicalSeriesPath: GitHub Pages basePath handling", () => {

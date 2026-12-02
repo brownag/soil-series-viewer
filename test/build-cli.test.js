@@ -164,8 +164,7 @@ test("buildSite emits manifest.json, deterministic sw.js, client modules, and in
   const notFoundPath = path.join(outA, "404.html");
   assert.ok(fs.existsSync(notFoundPath), "404.html should exist");
   const notFoundHtml = await fsp.readFile(notFoundPath, "utf8");
-  assert.ok(notFoundHtml.includes("resolveCanonicalSeriesPath"));
-  assert.ok(notFoundHtml.includes("deriveBasePath"));
+  assert.ok(notFoundHtml.includes("seriesNameToKey"));
   assert.ok(notFoundHtml.includes('id="nf-not-found"'));
   assert.ok(notFoundHtml.includes('id="nf-home-link"'));
 });

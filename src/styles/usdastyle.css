@@ -9,8 +9,10 @@
   --usda-table-header-bg: #248621;
   --usda-table-border: #228623;
   --usda-table-header-text: #ffffff;
-  --usda-link: #000099;
-  --usda-link-visited: #660099;
+  --usda-link: #176315;
+  --usda-link-visited: #2d4f4a;
+  --usda-narrative-link: #000099;
+  --usda-narrative-link-visited: #660099;
   --usda-footer-border: #B8B8B8;
   --usda-nav-left-bg: #C5C5C5;
   --usda-nav-right-bg: #F2F2F2;
@@ -90,6 +92,25 @@ a:hover {
   font-weight: normal;
   color: var(--usda-link);
   text-decoration: underline;
+}
+
+.osd-narrative a:link {
+  color: var(--usda-narrative-link);
+  text-decoration: underline;
+  text-decoration-style: dotted;
+  text-underline-offset: 2px;
+}
+
+.osd-narrative a:visited {
+  color: var(--usda-narrative-link-visited);
+  text-decoration: underline;
+  text-decoration-style: dotted;
+  text-underline-offset: 2px;
+}
+
+.osd-narrative a:hover {
+  color: var(--usda-narrative-link);
+  text-decoration-style: solid;
 }
 
 a img {
@@ -191,8 +212,8 @@ a.osd-series-link:hover {
 
 .osd-taxon-breadcrumb {
   font-family: var(--usda-font-chrome);
-  font-size: var(--usda-font-chrome-size);
-  line-height: 1.4;
+  font-size: 13px;
+  line-height: 1.45;
   margin-top: 6px;
   padding: 4px 8px;
   background-color: var(--usda-nav-right-bg);
@@ -201,6 +222,14 @@ a.osd-series-link:hover {
 
 .osd-taxon-breadcrumb a {
   white-space: nowrap;
+  font-weight: bold;
+}
+
+.osd-home-link:link,
+.osd-home-link:visited,
+.home-header-nav a:link,
+.home-header-nav a:visited {
+  font-weight: bold;
 }
 
 .osd-location {
@@ -509,7 +538,7 @@ a.osd-series-link:hover {
   flex-direction: column;
   align-items: center;
   gap: 4px;
-  width: 76px;
+  width: 84px;
   padding: 6px 4px;
   background-color: var(--usda-surface-bg);
   border: 1px solid var(--usda-footer-border);
@@ -533,10 +562,14 @@ a.osd-series-link:hover {
 
 .osd-competing-name {
   font-family: var(--usda-font-chrome);
-  font-size: var(--usda-font-chrome-size);
-  font-weight: bold;
+  font-size: 9.5px;
+  font-weight: normal;
   line-height: 1.25;
-  word-break: break-word;
+  word-break: normal;
+  overflow-wrap: normal;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .osd-competing-panel .osd-competing-more {

@@ -155,13 +155,13 @@ test("renderGlossaryPage renders complete HTML5 page with USDA chrome, nav links
   assert.match(html, /<html lang="en">/);
   assert.match(html, /<link rel="stylesheet" href="\.\.\/usdastyle\.css">/);
   assert.match(html, /<link rel="stylesheet" href="\.\.\/taxonomy\.css">/);
-  assert.match(html, /class="cUSDABackground"/);
-  assert.match(html, /class="osd-chrome/);
+  assert.match(html, /class="tax-page"/);
+  assert.match(html, /class="tax-header-bar"/);
   assert.match(html, /id="glossary-app"/);
 
   // Nav links
   assert.match(html, /<a[^>]+href="\.\.\/index\.html"[^>]*>All Series<\/a>/);
-  assert.match(html, /<a[^>]+href="\.\.\/taxonomy\/index\.html"[^>]*>Taxonomy Tree<\/a>/);
+  assert.match(html, /<a[^>]+href="\.\.\/taxonomy\/index\.html"[^>]*>Taxonomy<\/a>/);
 
   // Controls and containers
   assert.match(html, /<input[^>]+id="glossary-search"/);

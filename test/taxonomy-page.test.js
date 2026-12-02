@@ -290,7 +290,7 @@ test("renderTaxonomyPage renders complete HTML5 page with USDA chrome, nav links
   assert.match(html, /<link rel="stylesheet" href="\.\.\/usdastyle\.css">/);
   assert.match(html, /<link rel="stylesheet" href="\.\.\/taxonomy\.css">/);
   assert.match(html, /<a href="\.\.\/index\.html">All Series<\/a>/);
-  assert.match(html, /<a href="\.\.\/glossary\/index\.html">Glossary &amp; Features<\/a>/);
+  assert.match(html, /<a href="\.\.\/glossary\/index\.html">Glossary<\/a>/);
   assert.match(html, /<main id="taxonomy-app"/);
   for (const id of [
     "tax-breadcrumbs",

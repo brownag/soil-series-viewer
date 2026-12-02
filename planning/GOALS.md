@@ -42,7 +42,21 @@ Source State: `planning/STATE_6.md` (Orchestrations 1–6 complete)
   - Exit criteria: `node --test test/profile-sketch.test.js` passes against `SoilProfiles.js 0.4.0` with no manual `depthAnnotations` workaround in `src/render/profile-sketch.js`.
   - First action: Plan and execute Orchestration 7 covering G33, G34, G18 closure, and G15.
 
+- **[G44]** *(Orthogonal — UI Round 5, `feat/ui-enhancements5`)* Site-wide green link palette (`--usda-link: #176315`, `--usda-link-visited: #2d4f4a`, >= 6.6:1 contrast on `#ffffff` and `#F2F2F2`) with dedicated `.osd-narrative a` styling using the same green color, and `13px` taxonomy breadcrumbs / `15px` taxon card names (`TODO_20261202-1.md` R2 + R3).
+  - Why now: Low-complexity CSS/template polish that resolves the blue-on-green clash and tiny 11px taxonomy labels across every page; establishes the shared link/typography baseline for the rest of UI Round 5 (`G45`–`G48`).
+  - Exit criteria: `make test` passes; headless Chrome screenshots of `PUAULU.html` and `taxonomy/index.html` at 1280×800 and 390×844 confirm >= 6.6:1 contrast, distinct narrative link styling, and 1–2 line breadcrumbs.
+  - First action: Compile a focused Phase 2 execution plan for `G44`–`G48` on `feat/ui-enhancements5` (one Conventional Commit per finding).
+
 ## Sequenced Goals (Dependency DAG)
+
+- **[G45]** Competing-series thumbnail names render in normal-weight `9.5px` inside `84px` cards with `word-break: normal` and `title` fallback so long/multi-word names never split mid-word (`TODO_20261202-1.md` R1).
+  - Depends on: G44
+- **[G46]** Home-page search toolbar places Series Name and Full-Text inputs side by side (usable simultaneously) with unified `.home-search-hint` (`11px`, `#444444`) and fixes the mobile 360px blank gap (`TODO_20261202-1.md` R4 Option A + B1 + C2).
+  - Depends on: G44
+- **[G47]** `glossary/index.html` uses `.tax-*` header/nav classes and matching toolbar styling, and nav link labels (`All Series`, `Taxonomy`, `Glossary`) are consistent across Home, Taxonomy, Glossary, and Series pages (`TODO_20261202-1.md` B3 + C1).
+  - Depends on: G44
+- **[G48]** Home gallery skips fetching missing `/data/strips/<L>.json` shards for series with no plottable horizons (eliminating the `C.json` 404), and `Makefile` quotes `$(SERIES)`/`$(OUT)` so apostrophe keys like `O'NEILL` build cleanly (`TODO_20261202-1.md` B2 + C3).
+  - Depends on: None (orthogonal to G44; batched with UI Round 5)
 
 - **[G36]** `../DST` (`humus.rocks/DST`) parses `?taxon=<code>` (and taxon name fallback) on load to preselect/key out the taxon in `index.html`.
   - Depends on: G35
@@ -63,6 +77,10 @@ Source State: `planning/STATE_6.md` (Orchestrations 1–6 complete)
 
 ## Independent Backlog
 
+- **[G49]** Series pages offer a standalone profile HTML export (`.html`) alongside Raw OSD (`.txt`) and Parsed JSON (`.json`), exporting clean, self-contained profile HTML (target: next branch after UI Round 5).
+  - Depends on: G2 (complete)
+- **[G50]** Profile sketch renderer splices a standard `200 cm` bottom depth for bottommost `Cr`/`R`/`Cd` (paralithic, lithic, densic) contact horizons that record a top depth but no bottom depth, with unit tests and display-side QA note consistency (target: next branch after UI Round 5).
+  - Depends on: G4 (complete)
 - **[G15]** Hosting and URL scheme serves canonical slugs with URL rewriting for `OSD_Docs/<L>/<NAME>.html` compatibility and redirects for punctuation/casing edge cases.
   - Depends on: G2 (complete)
 
@@ -81,6 +99,9 @@ Source State: `planning/STATE_6.md` (Orchestrations 1–6 complete)
 
 ## Blocked / Pruned
 
+- **[G51]** Deep-pedon depth-axis tick labels (`HICO`, 1,203 cm) render without overlap via an adaptive `tickInterval` option in upstream `SoilProfiles.js` (`TODO_20261202-1.md` U1).
+  - Status: Blocked / External Watch
+  - Reason: Requires an adaptive tick-interval option in upstream `SoilProfiles.js` (`renderStaticSVG`).
 - **[G18]** `SoilProfiles.js` vendored bundle sync in external repos (`soillite`, `geolibre-plugin-soillite`).
   - Status: Blocked / External Watch (core `SoilProfiles.js` items — `parseOSDJson` nested `HORIZONS`, `leader: true` annotations, and `horizonLabelLeaders` for thin/narrow horizons — completed in `SoilProfiles.js` `0.3.1`/`0.4.0`).
   - Reason: Vendored bundle updates live in external repositories outside `soil-series-viewer`.

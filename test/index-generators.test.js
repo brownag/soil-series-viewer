@@ -230,13 +230,14 @@ test("buildColorStripShards: applies SKB-9 color fallback, SKB-10 depth omission
     },
   ]);
 
-  assert.deepEqual(Object.keys(shards), ["_"]);
+  assert.deepEqual(Object.keys(shards).sort(), ["S", "_"]);
+  assert.deepEqual(shards.S, {});
   assert.deepEqual(shards._["9SYNTH"], [
     { t: 0, b: 15, hex: expected10YR42, n: "A" },
     { t: 15, b: 40, hex: dryHex, n: "Bw" },
     { t: 40, b: 70, hex: "#cccccc", n: "C1" },
   ]);
-  assert.equal(shards.S, undefined);
+  assert.deepEqual(shards.S, {});
 
   assert.throws(() => buildColorStripShards("not-an-array"), TypeError);
 });

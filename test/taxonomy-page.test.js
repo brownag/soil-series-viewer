@@ -111,8 +111,14 @@ test("src/styles/taxonomy.css exists, is non-empty, has balanced braces, and def
     ".tax-nav",
     ".tax-breadcrumbs",
     ".tax-criteria-box",
+    ".tax-criteria-clauses",
+    ".tax-criteria-code",
+    ".tax-criteria-taxon-name",
+    ".tax-criteria-page",
     ".tax-grid",
     ".tax-card",
+    ".tax-card-code",
+    ".tax-card-code--obsolete",
     ".tax-series-grid",
     ".tax-series-card",
     ".glossary-controls",
@@ -122,6 +128,9 @@ test("src/styles/taxonomy.css exists, is non-empty, has balanced braces, and def
     assert.ok(css.includes(token), `expected taxonomy.css to include ${token}`);
   }
 
+  assert.match(css, /\.tax-criteria-clauses\s*\{[^}]*list-style:\s*none;/);
+  assert.match(css, /\.tax-criteria-clauses\s+li\s*\{[^}]*list-style:\s*none;/);
+  assert.match(css, /\.tax-card-code--obsolete\s*\{[^}]*background-color:\s*#6b6b6b;/i);
   assert.match(css, /@media\s*\(\s*max-width:\s*767px\s*\)/);
 });
 
@@ -211,6 +220,45 @@ test("renderCriteriaHtml formats KST 2022 criteria, escapes HTML, and handles nu
   assert.ok(html.includes("Alfisols (J)"));
   assert.ok(html.includes("&lt;script&gt;alert(1)&lt;/script&gt;"));
   assert.doesNotMatch(html, /<script>/);
+
+  const suborderCriteria = renderCriteriaHtml({
+    code: "FEE",
+    name: "Usterts",
+    chapter: 17,
+    page: 280,
+    key: "Key to Great Groups",
+    clauses: [
+      "FEE. Other Usterts.",
+      "JEJ. Other Udalfs & <More>.",
+      "JEJZa. Typic <Subgroup>.",
+      "Hapludalfs, p. 90",
+      "Bad <Taxon>, p. 95",
+    ],
+  });
+
+  assert.ok(
+    suborderCriteria.includes('<span class="tax-criteria-code">FEE.</span> Other Usterts.')
+  );
+  assert.ok(
+    suborderCriteria.includes(
+      '<span class="tax-criteria-code">JEJ.</span> Other Udalfs &amp; &lt;More&gt;.'
+    )
+  );
+  assert.ok(
+    suborderCriteria.includes(
+      '<span class="tax-criteria-code">JEJZa.</span> Typic &lt;Subgroup&gt;.'
+    )
+  );
+  assert.ok(
+    suborderCriteria.includes(
+      'class="tax-criteria-clause tax-criteria-clause-result" data-level="0"><span class="tax-criteria-taxon-name">Hapludalfs</span><span class="tax-criteria-page">, p. 90</span></li>'
+    )
+  );
+  assert.ok(
+    suborderCriteria.includes(
+      '<span class="tax-criteria-taxon-name">Bad &lt;Taxon&gt;</span><span class="tax-criteria-page">, p. 95</span>'
+    )
+  );
 });
 
 test("renderTaxonCardHtml renders link, rank badge, optional KST code, count, and escapes HTML", () => {
@@ -243,6 +291,31 @@ test("renderTaxonCardHtml renders link, rank badge, optional KST code, count, an
   assert.doesNotMatch(withoutCodeEscaped, /tax-card-code/);
   assert.ok(withoutCodeEscaped.includes("Fine, &lt;mixed&gt; &quot;Order&quot;"));
   assert.ok(withoutCodeEscaped.includes("1 series"));
+
+  for (const rank of ["order", "suborder", "greatgroup", "subgroup"]) {
+    const obsoleteCard = renderTaxonCardHtml({
+      name: `Obsolete ${rank}`,
+      slug: `obsolete-${rank}`,
+      rank,
+      code: null,
+      count: 4,
+    });
+    assert.ok(
+      obsoleteCard.includes(
+        '<span class="tax-card-code tax-card-code--obsolete" title="Not in 2022 Keys to Soil Taxonomy">OBSOLETE</span>'
+      ),
+      `expected OBSOLETE badge for uncoded ${rank}`
+    );
+  }
+
+  const unclassifiedCard = renderTaxonCardHtml({
+    name: "Unclassified",
+    slug: "unclassified",
+    rank: "order",
+    code: null,
+    count: 10,
+  });
+  assert.doesNotMatch(unclassifiedCard, /tax-card-code/);
 });
 
 test("renderMemberSeriesCardHtml renders OSD link, 32x84 SVG strip, series name, status, and escapes HTML", () => {

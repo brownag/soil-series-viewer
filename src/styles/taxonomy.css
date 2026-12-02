@@ -156,18 +156,21 @@ body {
 .tax-criteria-meta {
   font-size: var(--usda-font-chrome-size, 11px);
   color: #333333;
-  margin-bottom: 6px;
+  margin-bottom: 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--usda-footer-border, #B8B8B8);
 }
 
 .tax-criteria-clauses {
   list-style: none;
-  margin: 6px 0 0;
+  margin: 0;
   padding-left: 0;
 }
 
 .tax-criteria-clauses li {
-  margin: 3px 0;
-  line-height: 1.45;
+  list-style: none;
+  margin: 4px 0;
+  line-height: 1.5;
   font-family: var(--usda-font-narrative, Georgia, "Times New Roman", Times, serif);
   font-size: 13px;
 }
@@ -192,10 +195,25 @@ body {
   padding-left: 5rem;
 }
 
+.tax-criteria-code {
+  font-weight: bold;
+  color: var(--usda-link, #176315);
+}
+
 .tax-criteria-clause-result {
-  margin-top: 6px;
+  margin-top: 8px;
+}
+
+.tax-criteria-taxon-name {
   font-weight: bold;
   font-style: italic;
+  color: var(--usda-text, #000000);
+}
+
+.tax-criteria-page {
+  font-weight: normal;
+  font-style: normal;
+  color: #555555;
 }
 
 .tax-section-heading {
@@ -258,6 +276,11 @@ body {
   color: var(--usda-table-header-text, #ffffff);
   font-size: 10px;
   font-weight: bold;
+}
+
+.tax-card-code--obsolete {
+  background-color: #6b6b6b;
+  color: #ffffff;
 }
 
 .tax-card-name {

@@ -25,6 +25,8 @@ const RANK_LABELS = {
   family: "Family",
 };
 
+const KST_CODED_RANKS = new Set(["order", "suborder", "greatgroup", "subgroup"]);
+
 /**
  * Escape untrusted text for safe HTML interpolation.
  *
@@ -172,6 +174,21 @@ export function detectClauseLevel(clause) {
   return 0;
 }
 
+function formatCriteriaClauseHtml(clause, isResult) {
+  const trimmed = clause.trim();
+  if (isResult) {
+    const resultMatch = trimmed.match(/^(.+?)(,\s*p\.\s*\d+.*)$/i);
+    if (resultMatch) {
+      return `<span class="tax-criteria-taxon-name">${escapeHtml(resultMatch[1])}</span><span class="tax-criteria-page">${escapeHtml(resultMatch[2])}</span>`;
+    }
+  }
+  const codeMatch = trimmed.match(/^([A-Z]{2,5}[a-z]?\.)(\s.*)$/);
+  if (codeMatch) {
+    return `<span class="tax-criteria-code">${escapeHtml(codeMatch[1])}</span>${escapeHtml(codeMatch[2])}`;
+  }
+  return escapeHtml(clause);
+}
+
 export function renderCriteriaHtml(criteriaEntry) {
   if (!criteriaEntry || typeof criteriaEntry !== "object") {
     return "";
@@ -220,7 +237,7 @@ export function renderCriteriaHtml(criteriaEntry) {
             const cls = isResult
               ? "tax-criteria-clause tax-criteria-clause-result"
               : "tax-criteria-clause";
-            return `    <li class="${cls}" data-level="${level}">${escapeHtml(clause)}</li>`;
+            return `    <li class="${cls}" data-level="${level}">${formatCriteriaClauseHtml(clause, isResult)}</li>`;
           }),
           `  </ul>`,
         ].join("\n")
@@ -257,7 +274,12 @@ export function renderTaxonCardHtml(child, parentHashPath = "") {
   const count = Number.isFinite(Number(child?.count)) ? Number(child.count) : 0;
   const countLabel = `${count.toLocaleString("en-US")} ${count === 1 ? "series" : "series"}`;
 
-  const codeHtml = code ? `<span class="tax-card-code">${escapeHtml(code)}</span>` : "";
+  const isObsolete = !code && KST_CODED_RANKS.has(rank) && name !== "Unclassified";
+  const codeHtml = code
+    ? `<span class="tax-card-code">${escapeHtml(code)}</span>`
+    : isObsolete
+      ? `<span class="tax-card-code tax-card-code--obsolete" title="Not in 2022 Keys to Soil Taxonomy">OBSOLETE</span>`
+      : "";
 
   return [
     `<a class="tax-card" href="#${escapeHtml(hashPath)}" data-rank="${escapeHtml(rank)}">`,

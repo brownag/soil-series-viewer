@@ -159,8 +159,9 @@ body {
 }
 
 .tax-criteria-clauses {
+  list-style: none;
   margin: 6px 0 0;
-  padding-left: 18px;
+  padding-left: 0;
 }
 
 .tax-criteria-clauses li {
@@ -168,6 +169,32 @@ body {
   line-height: 1.45;
   font-family: var(--usda-font-narrative, Georgia, "Times New Roman", Times, serif);
   font-size: 13px;
+}
+
+.tax-criteria-clause[data-level="0"] {
+  padding-left: 0;
+}
+
+.tax-criteria-clause[data-level="1"] {
+  padding-left: 1.25rem;
+}
+
+.tax-criteria-clause[data-level="2"] {
+  padding-left: 2.5rem;
+}
+
+.tax-criteria-clause[data-level="3"] {
+  padding-left: 3.75rem;
+}
+
+.tax-criteria-clause[data-level="4"] {
+  padding-left: 5rem;
+}
+
+.tax-criteria-clause-result {
+  margin-top: 6px;
+  font-weight: bold;
+  font-style: italic;
 }
 
 .tax-section-heading {

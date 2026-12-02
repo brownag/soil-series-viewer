@@ -2,6 +2,8 @@
  * Build-time compact search index and facet list generator.
  */
 
+import { compareMlraCodes, extractMlras } from "./mlra-extract.js";
+
 const FACET_FIELDS = [
   ["status", "s"],
   ["order", "o"],
@@ -15,6 +17,7 @@ const FACET_FIELDS = [
   ["tempcl", "tc"],
   ["state", "st"],
   ["mlraoffice", "mo"],
+  ["mlra", "m"],
 ];
 
 /**
@@ -104,13 +107,20 @@ export function buildSearchIndex(records) {
       tc: cleanFacetValue(sc?.taxtempcl),
       st: cleanFacetValue(sc?.areasymbol),
       mo: cleanFacetValue(sc?.mlraoffice),
+      m: extractMlras(record),
       bm: parseBenchmarkFlag(sc?.benchmarksoilflag),
       hasSkb: Boolean(record.hasSkb ?? record.skb),
     };
 
     for (const [facetName, itemKey] of FACET_FIELDS) {
       const value = item[itemKey];
-      if (value !== null) {
+      if (Array.isArray(value)) {
+        for (const entry of value) {
+          if (typeof entry === "string" && entry.length > 0) {
+            facetSets[facetName].add(entry);
+          }
+        }
+      } else if (value !== null) {
         facetSets[facetName].add(value);
       }
     }
@@ -119,7 +129,15 @@ export function buildSearchIndex(records) {
   }
 
   const facets = Object.fromEntries(
-    FACET_FIELDS.map(([facetName]) => [facetName, Array.from(facetSets[facetName]).sort()])
+    FACET_FIELDS.map(([facetName]) => {
+      const values = Array.from(facetSets[facetName]);
+      if (facetName === "mlra") {
+        values.sort(compareMlraCodes);
+      } else {
+        values.sort();
+      }
+      return [facetName, values];
+    })
   );
 
   return {

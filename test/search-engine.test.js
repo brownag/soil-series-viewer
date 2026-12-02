@@ -27,6 +27,7 @@ const SAMPLE_ITEMS = [
     tc: "thermic",
     st: "CA",
     mo: "Davis, California",
+    m: ["18", "22A"],
     bm: true,
     hasSkb: true,
   },
@@ -46,6 +47,7 @@ const SAMPLE_ITEMS = [
     tc: "thermic",
     st: "CA",
     mo: "Davis, California",
+    m: ["18"],
     bm: false,
     hasSkb: true,
   },
@@ -65,6 +67,7 @@ const SAMPLE_ITEMS = [
     tc: "thermic",
     st: "CA",
     mo: "Davis, California",
+    m: ["17", "18"],
     bm: false,
     hasSkb: true,
   },
@@ -84,6 +87,7 @@ const SAMPLE_ITEMS = [
     tc: "mesic",
     st: "MD",
     mo: "Raleigh, North Carolina",
+    m: ["148"],
     bm: true,
     hasSkb: true,
   },
@@ -103,6 +107,7 @@ const SAMPLE_ITEMS = [
     tc: "isothermic",
     st: "HI",
     mo: "Honolulu, Hawaii",
+    m: [],
     bm: false,
     hasSkb: true,
   },
@@ -202,7 +207,8 @@ test("filterSeries: ranks by score and breaks ties alphabetically on item.n", ()
 });
 
 test("filterSeries: multi-facet filtering across SC facets and benchmark boolean", () => {
-  assert.equal(Object.keys(FACET_KEY_MAP).length, 13);
+  assert.equal(Object.keys(FACET_KEY_MAP).length, 14);
+  assert.equal(FACET_KEY_MAP.mlra, "m");
 
   // Single and multi-facet filtering
   const caInceptisols = filterSeries(SAMPLE_ITEMS, {
@@ -217,7 +223,7 @@ test("filterSeries: multi-facet filtering across SC facets and benchmark boolean
     ["AMADOR"]
   );
 
-  // All 13 facet keys supported
+  // All 14 facet keys supported
   const fullFacetMatch = filterSeries(SAMPLE_ITEMS, {
     facets: {
       status: "Established",
@@ -232,6 +238,7 @@ test("filterSeries: multi-facet filtering across SC facets and benchmark boolean
       tempcl: "mesic",
       state: "MD",
       mlraoffice: "Raleigh, North Carolina",
+      mlra: "148",
       benchmark: true,
     },
   });
@@ -287,10 +294,63 @@ test("computeFacetCounts: returns per-facet value counts for filtered items", ()
     true: 1,
     false: 3,
   });
+  assert.deepEqual(counts.mlra, {
+    17: 1,
+    18: 3,
+    "22A": 1,
+  });
 
-  // Empty input produces empty count buckets for all 13 facets
+  // Empty input produces empty count buckets for all 14 facets
   const emptyCounts = computeFacetCounts([]);
-  assert.equal(Object.keys(emptyCounts).length, 13);
+  assert.equal(Object.keys(emptyCounts).length, 14);
   assert.deepEqual(emptyCounts.status, {});
+  assert.deepEqual(emptyCounts.mlra, {});
   assert.deepEqual(emptyCounts.benchmark, {});
+});
+
+test("multi-valued facets (mlra): array matching and unique per-item facet counts", () => {
+  const mlra18 = filterSeries(SAMPLE_ITEMS, { facets: { mlra: "18" } });
+  assert.deepEqual(
+    mlra18.map((item) => item.k),
+    ["AMADOR", "AMADORS", "SAN_AMADOR"]
+  );
+
+  const mlra22A = filterSeries(SAMPLE_ITEMS, { facets: { mlra: "22A" } });
+  assert.deepEqual(
+    mlra22A.map((item) => item.k),
+    ["AMADOR"]
+  );
+
+  assert.deepEqual(
+    filterSeries(SAMPLE_ITEMS, { facets: { mlra: "99" } }),
+    []
+  );
+
+  const mlraMultiArray = filterSeries(SAMPLE_ITEMS, {
+    facets: { mlra: ["22A", "148"] },
+  });
+  assert.deepEqual(
+    mlraMultiArray.map((item) => item.k),
+    ["AMADOR", "MT._AIRY"]
+  );
+
+  const mlraMultiSet = filterSeries(SAMPLE_ITEMS, {
+    facets: { mlra: new Set(["17", "148"]) },
+  });
+  assert.deepEqual(
+    mlraMultiSet.map((item) => item.k),
+    ["MT._AIRY", "SAN_AMADOR"]
+  );
+
+  const dedupCounts = computeFacetCounts([
+    { k: "A", n: "A", m: ["18", "18", "22A", "", null, undefined] },
+    { k: "B", n: "B", m: ["18", "148"] },
+    { k: "C", n: "C", m: [] },
+    { k: "D", n: "D" },
+  ]);
+  assert.deepEqual(dedupCounts.mlra, {
+    18: 2,
+    "22A": 1,
+    148: 1,
+  });
 });

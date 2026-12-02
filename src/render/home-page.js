@@ -19,18 +19,19 @@ const HTML_ESCAPE_MAP = {
  * `src/client/search-engine.js`.
  */
 export const FACET_FIELDS = Object.freeze([
-  Object.freeze({ name: "status", label: "Series Status", primary: true }),
-  Object.freeze({ name: "order", label: "Taxonomic Order", primary: true }),
-  Object.freeze({ name: "suborder", label: "Suborder", primary: true }),
-  Object.freeze({ name: "grtgroup", label: "Great Group", primary: true }),
-  Object.freeze({ name: "subgrp", label: "Subgroup", primary: true }),
-  Object.freeze({ name: "state", label: "State / Area", primary: true }),
-  Object.freeze({ name: "partsize", label: "Particle Size", primary: false }),
-  Object.freeze({ name: "minalogy", label: "Mineralogy", primary: false }),
-  Object.freeze({ name: "ceactcl", label: "CEC Activity Class", primary: false }),
-  Object.freeze({ name: "reaction", label: "Reaction Class", primary: false }),
-  Object.freeze({ name: "tempcl", label: "Temperature Class", primary: false }),
-  Object.freeze({ name: "mlraoffice", label: "MLRA Office", primary: false }),
+  Object.freeze({ name: "status", label: "Series Status", group: "primary", primary: true }),
+  Object.freeze({ name: "order", label: "Taxonomic Order", group: "primary", primary: true }),
+  Object.freeze({ name: "suborder", label: "Suborder", group: "primary", primary: true }),
+  Object.freeze({ name: "grtgroup", label: "Great Group", group: "primary", primary: true }),
+  Object.freeze({ name: "subgrp", label: "Subgroup", group: "primary", primary: true }),
+  Object.freeze({ name: "partsize", label: "Particle Size", group: "family", primary: false }),
+  Object.freeze({ name: "minalogy", label: "Mineralogy", group: "family", primary: false }),
+  Object.freeze({ name: "ceactcl", label: "CEC Activity Class", group: "family", primary: false }),
+  Object.freeze({ name: "reaction", label: "Reaction Class", group: "family", primary: false }),
+  Object.freeze({ name: "tempcl", label: "Temperature Class", group: "family", primary: false }),
+  Object.freeze({ name: "state", label: "State / Area", group: "regional", primary: false }),
+  Object.freeze({ name: "mlraoffice", label: "Regional Office", group: "regional", primary: false }),
+  Object.freeze({ name: "mlra", label: "MLRA", group: "regional", primary: false }),
 ]);
 
 /**
@@ -79,16 +80,19 @@ export function renderHomePage(options = {}) {
     opts.title ?? "Official Soil Series Descriptions & Series Classification";
   const subtitle =
     opts.subtitle ??
-    "USDA-NRCS Soil Series Viewer — Search by series name or filter by Soil Classification taxonomy.";
+    "USDA-NRCS Soil Series Viewer — Search by series name or filter by series classification.";
   const initialStatus =
     typeof opts.totalCount === "number" && Number.isFinite(opts.totalCount)
       ? `Loading ${opts.totalCount.toLocaleString("en-US")} series...`
       : "Loading series index...";
 
-  const primaryFacetHtml = FACET_FIELDS.filter((field) => field.primary)
+  const primaryFacetHtml = FACET_FIELDS.filter((field) => field.group === "primary")
     .map(renderFacetSelectGroup)
     .join("\n");
-  const secondaryFacetHtml = FACET_FIELDS.filter((field) => !field.primary)
+  const familyFacetHtml = FACET_FIELDS.filter((field) => field.group === "family")
+    .map(renderFacetSelectGroup)
+    .join("\n");
+  const regionalFacetHtml = FACET_FIELDS.filter((field) => field.group === "regional")
     .map(renderFacetSelectGroup)
     .join("\n");
 
@@ -131,6 +135,14 @@ export function renderHomePage(options = {}) {
     `      </div>`,
     `      <div class="home-toolbar-actions">`,
     `        <span id="home-status" class="home-status" role="status" aria-live="polite">${escapeHtml(initialStatus)}</span>`,
+    `        <label class="home-batch-label" for="home-batch-size">Per page:</label>`,
+    `        <select id="home-batch-size" class="home-batch-select" aria-label="Series per batch">`,
+    `          <option value="60" selected>60</option>`,
+    `          <option value="120">120</option>`,
+    `          <option value="240">240</option>`,
+    `          <option value="500">500</option>`,
+    `        </select>`,
+    `        <button id="home-export-btn" class="home-clear-btn" type="button">Export CSV</button>`,
     `        <button id="home-clear-btn" class="home-clear-btn" type="button">Clear filters</button>`,
     `      </div>`,
     `    </section>`,
@@ -161,18 +173,25 @@ export function renderHomePage(options = {}) {
     `        <div class="home-facets-body">`,
     primaryFacetHtml,
     `          <details class="facet-collapse" open>`,
-    `            <summary>Family &amp; Regional Facets</summary>`,
+    `            <summary>Family Facets</summary>`,
     `            <div class="home-facets-body">`,
-    secondaryFacetHtml,
+    familyFacetHtml,
     `            </div>`,
     `          </details>`,
-    `          <div class="facet-checkbox-row">`,
+    `          <details class="facet-collapse" open>`,
+    `            <summary>Regional Facets</summary>`,
+    `            <div class="home-facets-body">`,
+    regionalFacetHtml,
+    `            </div>`,
+    `          </details>`,
+    `          <div class="facet-checkbox-row benchmark-toggle">`,
     `            <input id="facet-benchmark" type="checkbox" name="benchmark" data-facet="benchmark">`,
     `            <label for="facet-benchmark">Benchmark series only</label>`,
     `          </div>`,
     `        </div>`,
     `      </aside>`,
     `      <main class="home-results" aria-label="Soil series gallery">`,
+    `        <div id="active-filters" class="active-filters" aria-live="polite" hidden></div>`,
     `        <div id="gallery-grid" class="gallery-grid" aria-busy="true"></div>`,
     `        <div id="home-empty-state" class="home-empty-state" hidden>No soil series match the current search and facet filters.</div>`,
     `        <div id="gallery-more-wrap" class="home-toolbar-actions" hidden>`,

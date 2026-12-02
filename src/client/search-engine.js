@@ -19,6 +19,7 @@ export const FACET_KEY_MAP = Object.freeze({
   tempcl: "tc",
   state: "st",
   mlraoffice: "mo",
+  mlra: "m",
   benchmark: "bm",
 });
 
@@ -174,12 +175,20 @@ function buildActiveFacetPredicates(facets) {
         Array.from(rawVal).filter((v) => v !== undefined && v !== null && v !== "")
       );
       if (allowed.size > 0) {
-        predicates.push((item) => allowed.has(item?.[itemKey]));
+        predicates.push((item) => {
+          const val = item?.[itemKey];
+          return Array.isArray(val)
+            ? val.some((v) => allowed.has(v))
+            : allowed.has(val);
+        });
       }
       continue;
     }
 
-    predicates.push((item) => item?.[itemKey] === rawVal);
+    predicates.push((item) => {
+      const val = item?.[itemKey];
+      return Array.isArray(val) ? val.includes(rawVal) : val === rawVal;
+    });
   }
 
   return predicates;
@@ -285,8 +294,23 @@ export function computeFacetCounts(items) {
       if (val === null || val === undefined || val === "") {
         continue;
       }
-      const key = String(val);
       const bucket = counts[facetName];
+      if (Array.isArray(val)) {
+        const seen = new Set();
+        for (let j = 0; j < val.length; j++) {
+          const entry = val[j];
+          if (entry === null || entry === undefined || entry === "") {
+            continue;
+          }
+          const key = String(entry);
+          if (!seen.has(key)) {
+            seen.add(key);
+            bucket[key] = (bucket[key] || 0) + 1;
+          }
+        }
+        continue;
+      }
+      const key = String(val);
       bucket[key] = (bucket[key] || 0) + 1;
     }
   }

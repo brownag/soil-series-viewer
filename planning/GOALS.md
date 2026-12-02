@@ -1,7 +1,7 @@
 # Project Goals (`planning/GOALS.md`)
 
-Last Updated: 2026-11-27
-Source State: `planning/STATE_4.md` (Orchestrations 1–4 complete; `npm test` 106/106 passing)
+Last Updated: 2026-12-01
+Source State: `planning/STATE_6.md` (Orchestrations 1–6 complete)
 
 ## Completed Goals
 
@@ -22,18 +22,24 @@ Source State: `planning/STATE_4.md` (Orchestrations 1–4 complete; `npm test` 1
 - **[G19]** Interactive horizon tooltips & profile comparison (`src/render/profile-interactive-data.js`, `src/client/profile-interactive.js`) — completed in Orchestration 5 (`0fd3bc0`, `0438e3a`, `fdca2e5`)
 - **[G20]** Offline/PWA support (`src/pwa/generate-pwa.js`, `manifest.json`, `sw.js`) — completed in Orchestration 5 (`0fd3bc0`, `0438e3a`, `fdca2e5`)
 - **[G14]** Incremental build (`--incremental`, `src/cli/incremental-cache.js`), configurable upstream paths (`src/lib/soil-profiles.js`), and GitHub Actions CI + weekly GitHub Pages deploy (`.github/workflows/{test,build-and-deploy}.yml`) — completed (`58b1b3d`, `deceece`)
+- **[G28]** Active-filter chip bar with per-filter removal & clear-all, `.is-active` filter control states, clarified conditional count copy, and `MLRA Office` -> `Regional Office` rename — completed in Orchestration 6 (`f83b095`, `4c9441b`)
+- **[G29]** Persistent & shareable filter state (URL query params + `localStorage` fallback, `src/client/filter-state.js`) — completed in Orchestration 6 (`7cf31a1`, `4c9441b`)
+- **[G30]** Multi-valued MLRA facet filter parsed from SKB `DISTRIBUTION AND EXTENT` (`src/index/mlra-extract.js`, `search-index.js`, `search-engine.js`, `home-page.js`) — completed in Orchestration 6 (`61b29dc`, `8daa846`, `f83b095`, `4c9441b`)
+- **[G31]** Full-text OSD search wired into main gallery, facets, active-filter chips, and CSV export (`src/client/fulltext-search.js`, `src/client/home-app.js`) — completed (`7960a72`)
+- **[G32]** Configurable gallery batch size (`#home-batch-size`), `IntersectionObserver` auto-load, and RFC 4180 CSV export (`#home-export-btn`) — completed (`e3a3079`, `3f00078`)
 
-## Sequenced Goals (Dependency DAG)
+## Circled Goal (Active)
 
-### Hosting & URL Rewriting
-
-- **[G15]** Hosting and URL scheme serves canonical slugs with URL rewriting for `OSD_Docs/<L>/<NAME>.html` compatibility and redirects for punctuation/casing edge cases.
-  - Depends on: G2 (complete)
+*(None — run `/magic-wand` to select the next bottleneck goal.)*
 
 ## Independent Backlog
 
-- **[G18]** `SoilProfiles.js` upstream fixes update `parseOSDJson` to unwrap nested `HORIZONS` and sync vendored bundles in `soillite` and `geolibre-plugin-soillite`.
-  - Low unblocking leverage for this viewer (G1 already unwraps `HORIZONS` directly).
+- **[G15]** Hosting and URL scheme serves canonical slugs with URL rewriting for `OSD_Docs/<L>/<NAME>.html` compatibility and redirects for punctuation/casing edge cases.
+  - Depends on: G2 (complete)
+- **[G18]** `SoilProfiles.js` upstream fixes:
+  - Update `parseOSDJson` to unwrap nested `HORIZONS` and sync vendored bundles in `soillite` and `geolibre-plugin-soillite`.
+  - Implement `leader: true` annotation rendering (`class="annotation-leader"` lines + vertical de-overlapping for adjacent thin horizons).
+  - Handle long "alphabet soup" horizon designations (`name.length > 5`, e.g., `2Btkqmb1`) by auto-widening `profileWidth` or suppressing inside text and routing to a right-hand leader label.
 
 ## Deferred
 
@@ -47,13 +53,15 @@ Source State: `planning/STATE_4.md` (Orchestrations 1–4 complete; `npm test` 1
   - Trigger: G21 SSURGO build infrastructure in place.
 - **[G25]** Climate summaries (PRISM) per series extent.
   - Trigger: G21 extent polygons + external PRISM raster pipeline approved.
-- **[G26]** "Key it out" deep link into DST preselecting the series taxon.
-  - Trigger: Upstream DST adds URL state support (`?taxon=<code>`).
-- **[G27]** Structured Range in Characteristics (RIC) tables on series pages.
-  - Trigger: Upstream SKB `osd-ric-dev2` branch merges to `main`.
 
 ## Blocked / Pruned
 
+- **[G26]** "Key it out" deep link into DST preselecting the series taxon.
+  - Status: Blocked / External Watch
+  - Reason: Upstream DST does not yet support `?taxon=<code>` URL state.
+- **[G27]** Structured Range in Characteristics (RIC) tables on series pages.
+  - Status: Blocked / External Watch
+  - Reason: Waiting on upstream SKB `osd-ric-dev2` branch merge to `main`.
 - **[G17]** Upstream SKB fixes (rupture/structure regex, preserve blank lines, unnest `HORIZONS`) as PRs.
-  - Status: Pruned
-  - Reason: §0 decision uses SKB output as is; known defects (SKB-1 to SKB-17) are documented in `docs/research/skb-issues.md` and handled on the display side (G1, G16).
+  - Status: Pruned (partially addressed upstream: initial SKB update fixed regex patterns for rupture resistance, cementation, and structure qualifiers)
+  - Reason: §0 decision uses SKB output as is; remaining known defects are documented in `docs/research/skb-issues.md` and handled on the display side (G1, G16).

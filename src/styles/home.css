@@ -299,6 +299,12 @@ body {
   box-sizing: border-box;
 }
 
+.facet-select.is-active {
+  border-color: var(--usda-table-border, #228623);
+  background-color: #eef7ee;
+  font-weight: bold;
+}
+
 .facet-checkbox-row {
   display: flex;
   align-items: center;
@@ -306,6 +312,16 @@ body {
   padding: 4px 0;
   border-top: 1px solid var(--usda-footer-border, #B8B8B8);
   margin-top: 2px;
+}
+
+.benchmark-toggle.is-active {
+  background-color: #eef7ee;
+  border: 1px solid var(--usda-table-border, #228623);
+  padding: 4px 6px;
+}
+
+.benchmark-toggle.is-active label {
+  font-weight: bold;
 }
 
 .facet-collapse > summary {
@@ -318,6 +334,79 @@ body {
 .home-results {
   flex: 1 1 auto;
   min-width: 0;
+}
+
+/* Active filter chip bar */
+.active-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  margin-bottom: 12px;
+  background-color: var(--usda-nav-right-bg, #F2F2F2);
+  border: 1px solid var(--usda-table-border, #228623);
+}
+
+.active-filters[hidden] {
+  display: none;
+}
+
+.filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 6px 2px 8px;
+  border: 1px solid var(--usda-table-border, #228623);
+  border-radius: 999px;
+  background-color: var(--usda-surface-bg, #ffffff);
+  color: var(--usda-text, #000000);
+  font-size: var(--usda-font-chrome-size, 11px);
+  line-height: 1.4;
+}
+
+.filter-chip-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--usda-text, #000000);
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 1;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.filter-chip-remove:hover,
+.filter-chip-remove:focus-visible {
+  background-color: var(--usda-table-header-bg, #248621);
+  color: var(--usda-table-header-text, #ffffff);
+  outline: none;
+}
+
+.active-filters-clear {
+  margin-left: auto;
+  padding: 3px 8px;
+  border: 1px solid var(--usda-table-border, #228623);
+  background-color: var(--usda-surface-bg, #ffffff);
+  color: var(--usda-link, #000099);
+  font-family: var(--usda-font-chrome, Verdana, Geneva, sans-serif);
+  font-size: var(--usda-font-chrome-size, 11px);
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.active-filters-clear:hover,
+.active-filters-clear:focus-visible {
+  background-color: var(--usda-table-header-bg, #248621);
+  color: var(--usda-table-header-text, #ffffff);
+  outline: none;
 }
 
 /* Gallery grid & profile cards */

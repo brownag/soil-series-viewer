@@ -15,7 +15,7 @@ test("renderProfileSketch: AMADOR renders valid SVG with accurate 10YR fills", a
   assert.equal(typeof svg, "string");
   assert.match(svg, /^<svg\b/);
   assert.match(svg, /<\/svg>$/);
-  assert.match(svg, /width="200"/);
+  assert.match(svg, /width="140"/);
   // Height follows depth: 4 px per cm plus 80 px padding, between 320 and 640.
   const amadorMaxDepth = Math.max(...records[0].horizons.map((h) => Number(h.bottom)));
   assert.match(svg, new RegExp(`height="${Math.min(640, Math.max(320, amadorMaxDepth * 4 + 80))}"`));

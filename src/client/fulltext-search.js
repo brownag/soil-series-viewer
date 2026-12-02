@@ -92,6 +92,29 @@ function firstNonEmpty(...candidates) {
  * @param {string} baseUrl Page URL, e.g. `document.baseURI`.
  * @returns {string|null} Absolute URL to `pagefind/pagefind.js`, or null if `baseUrl` is unusable.
  */
+/**
+ * Extract the canonical series key from a Pagefind OSD URL such as
+ * `/soil-series-viewer/osd/A/AMADOR.html` -> `"AMADOR"`.
+ *
+ * @param {unknown} rawUrl
+ * @returns {string|null}
+ */
+export function extractSeriesKeyFromUrl(rawUrl) {
+  if (typeof rawUrl !== "string" || rawUrl.trim().length === 0) {
+    return null;
+  }
+  const clean = rawUrl.split(/[?#]/)[0];
+  const match = clean.match(/(?:^|\/)(?:osd|OSD_Docs)\/[^/]+\/([^/]+)\.html$/i);
+  if (!match) {
+    return null;
+  }
+  try {
+    return decodeURIComponent(match[1]);
+  } catch {
+    return match[1];
+  }
+}
+
 export function resolvePagefindBasePath(baseUrl) {
   if (typeof baseUrl !== "string" || baseUrl.trim().length === 0) {
     return null;
@@ -138,6 +161,43 @@ export async function loadPagefind(basePath = DEFAULT_PAGEFIND_PATH) {
  * @param {{ limit?: number }} [options]
  * @returns {Promise<Array<{ url: string, title: string, excerpt: string, meta: Record<string, string> }>>}
  */
+/**
+ * Resolve a slice of raw Pagefind result handles into normalized result objects.
+ *
+ * @param {Array<any>} rawResults
+ * @param {number} [offset=0]
+ * @param {number} [count=25]
+ * @returns {Promise<Array<{ url: string, title: string, excerpt: string, meta: Record<string, string> }>>}
+ */
+export async function resolvePagefindBatch(rawResults, offset = 0, count = 25) {
+  if (!Array.isArray(rawResults) || rawResults.length === 0) {
+    return [];
+  }
+  const start = Number.isFinite(offset) && offset > 0 ? Math.floor(offset) : 0;
+  const size = Number.isFinite(count) && count > 0 ? Math.floor(count) : 0;
+  if (size === 0 || start >= rawResults.length) {
+    return [];
+  }
+
+  const slice = rawResults.slice(start, start + size);
+  const resolved = await Promise.all(
+    slice.map((entry) => (typeof entry?.data === "function" ? entry.data() : entry))
+  );
+
+  const normalized = [];
+  for (const data of resolved) {
+    if (!data || typeof data !== "object") {
+      continue;
+    }
+    const url = typeof data.url === "string" ? data.url : "";
+    const meta = data.meta && typeof data.meta === "object" ? { ...data.meta } : {};
+    const title = firstNonEmpty(meta.title, meta.series, data.title, url) || "Untitled";
+    const excerpt = typeof data.excerpt === "string" ? data.excerpt : "";
+    normalized.push({ url, title, excerpt, meta });
+  }
+  return normalized;
+}
+
 export async function searchFullText(pagefind, query, options = {}) {
   const trimmed = typeof query === "string" ? query.trim() : "";
   if (!trimmed || !pagefind || typeof pagefind.search !== "function") {
@@ -152,27 +212,8 @@ export async function searchFullText(pagefind, query, options = {}) {
   }
 
   const searchResponse = await pagefind.search(trimmed);
-  const rawResults = Array.isArray(searchResponse?.results)
-    ? searchResponse.results.slice(0, limit)
-    : [];
-
-  const resolved = await Promise.all(
-    rawResults.map((entry) => (typeof entry?.data === "function" ? entry.data() : entry))
-  );
-
-  const normalized = [];
-  for (const data of resolved) {
-    if (!data || typeof data !== "object") {
-      continue;
-    }
-    const url = typeof data.url === "string" ? data.url : "";
-    const meta = data.meta && typeof data.meta === "object" ? { ...data.meta } : {};
-    const title = firstNonEmpty(meta.title, meta.series, data.title, url) || "Untitled";
-    const excerpt = typeof data.excerpt === "string" ? data.excerpt : "";
-    normalized.push({ url, title, excerpt, meta });
-  }
-
-  return normalized;
+  const rawResults = Array.isArray(searchResponse?.results) ? searchResponse.results : [];
+  return resolvePagefindBatch(rawResults, 0, limit);
 }
 
 /**
@@ -267,7 +308,9 @@ export async function initFullTextSearch(rootEl, options = {}) {
       : DEFAULT_PAGEFIND_PATH;
   const debounceMs =
     Number.isFinite(opts.debounceMs) && opts.debounceMs >= 0 ? opts.debounceMs : 200;
-  const limit = Number.isFinite(opts.limit) && opts.limit > 0 ? Math.floor(opts.limit) : 25;
+  const limit = Number.isFinite(opts.limit) && opts.limit > 0 ? Math.floor(opts.limit) : 100;
+  const onResultsChange =
+    typeof opts.onResultsChange === "function" ? opts.onResultsChange : null;
   const unavailableMessage =
     typeof opts.unavailableMessage === "string" && opts.unavailableMessage.length > 0
       ? opts.unavailableMessage
@@ -359,9 +402,75 @@ export async function initFullTextSearch(rootEl, options = {}) {
     }
   }
 
+  let pendingRawResults = [];
+  let loadedResults = [];
+  let activeQuery = "";
+
+  function renderCurrentResults() {
+    const total = pendingRawResults.length;
+    const shown = loadedResults.length;
+    const remaining = Math.max(0, total - shown);
+    const noun = total === 1 ? "page" : "pages";
+    if (remaining > 0) {
+      setStatus(
+        `Showing ${shown.toLocaleString("en-US")} of ${total.toLocaleString("en-US")} matching OSD ${noun} for "${activeQuery}".`
+      );
+    } else {
+      setStatus(`Found ${shown.toLocaleString("en-US")} matching OSD ${noun} for "${activeQuery}".`);
+    }
+    const listHtml = renderFullTextResultsHtml(loadedResults, activeQuery);
+    const moreHtml =
+      remaining > 0
+        ? `\n<div class="fulltext-more-wrap"><button type="button" class="home-clear-btn fulltext-more-btn" data-fulltext-more>Show more results (${remaining.toLocaleString("en-US")} remaining)</button></div>`
+        : "";
+    setResultsHtml(`${listHtml}${moreHtml}`);
+    if (onResultsChange) {
+      const keys = new Set();
+      for (const item of loadedResults) {
+        const key = extractSeriesKeyFromUrl(item?.url);
+        if (key) {
+          keys.add(key);
+        }
+      }
+      onResultsChange({ query: activeQuery, keys, total, loaded: shown });
+    }
+  }
+
+  let loadingMore = false;
+
+  async function loadMore() {
+    const epoch = searchEpoch;
+    if (loadingMore || loadedResults.length >= pendingRawResults.length) {
+      return loadedResults;
+    }
+    loadingMore = true;
+    try {
+      const nextBatch = await resolvePagefindBatch(pendingRawResults, loadedResults.length, limit);
+      if (epoch !== searchEpoch) {
+        return [];
+      }
+      loadedResults = loadedResults.concat(nextBatch);
+      renderCurrentResults();
+      return loadedResults;
+    } catch {
+      if (epoch === searchEpoch) {
+        setStatus("Failed to load additional full-text results.");
+      }
+      return loadedResults;
+    } finally {
+      if (epoch === searchEpoch) {
+        loadingMore = false;
+      }
+    }
+  }
+
   async function runSearch(rawQuery) {
     const epoch = ++searchEpoch;
     const query = typeof rawQuery === "string" ? rawQuery.trim() : "";
+    loadingMore = false;
+    pendingRawResults = [];
+    loadedResults = [];
+    activeQuery = query;
 
     const pf = await ensurePagefind();
     if (epoch !== searchEpoch) {
@@ -377,19 +486,27 @@ export async function initFullTextSearch(rootEl, options = {}) {
     if (!query) {
       setStatus("Enter keywords to search full OSD descriptions.");
       setResultsHtml("");
+      if (onResultsChange) {
+        onResultsChange({ query: "", keys: null, total: 0, loaded: 0 });
+      }
       return [];
     }
 
     setStatus(`Searching for "${query}"...`);
     try {
-      const results = await searchFullText(pf, query, { limit });
+      const searchResponse = await pf.search(query);
       if (epoch !== searchEpoch) {
         return [];
       }
-      const noun = results.length === 1 ? "page" : "pages";
-      setStatus(`Found ${results.length} matching OSD ${noun} for "${query}".`);
-      setResultsHtml(renderFullTextResultsHtml(results, query));
-      return results;
+      const rawList = Array.isArray(searchResponse?.results) ? searchResponse.results : [];
+      const firstBatch = await resolvePagefindBatch(rawList, 0, limit);
+      if (epoch !== searchEpoch) {
+        return [];
+      }
+      pendingRawResults = rawList;
+      loadedResults = firstBatch;
+      renderCurrentResults();
+      return loadedResults;
     } catch {
       if (epoch !== searchEpoch) {
         return [];
@@ -406,15 +523,34 @@ export async function initFullTextSearch(rootEl, options = {}) {
       debounceTimer = null;
     }
     searchEpoch += 1;
+    loadingMore = false;
+    pendingRawResults = [];
+    loadedResults = [];
+    activeQuery = "";
     if (inputEl) {
       inputEl.value = "";
     }
     setResultsHtml("");
+    if (onResultsChange) {
+      onResultsChange({ query: "", keys: null, total: 0, loaded: 0 });
+    }
     if (pfInstance === null) {
       setStatus(unavailableMessage);
     } else {
       setStatus("Enter keywords to search full OSD descriptions.");
     }
+  }
+
+  const onResultsClick = (event) => {
+    const target = event?.target;
+    const btn =
+      typeof target?.closest === "function" ? target.closest("[data-fulltext-more]") : null;
+    if (btn) {
+      void loadMore();
+    }
+  };
+  if (resultsEl && typeof resultsEl.addEventListener === "function") {
+    resultsEl.addEventListener("click", onResultsClick);
   }
 
   const onInput = () => {
@@ -459,6 +595,7 @@ export async function initFullTextSearch(rootEl, options = {}) {
 
   return {
     runSearch,
+    loadMore,
     clear,
     getPagefind: () => pfInstance ?? null,
     destroy() {
@@ -471,6 +608,9 @@ export async function initFullTextSearch(rootEl, options = {}) {
       }
       if (clearBtn && typeof clearBtn.removeEventListener === "function") {
         clearBtn.removeEventListener("click", onClear);
+      }
+      if (resultsEl && typeof resultsEl.removeEventListener === "function") {
+        resultsEl.removeEventListener("click", onResultsClick);
       }
     },
   };

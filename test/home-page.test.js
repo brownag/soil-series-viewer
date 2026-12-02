@@ -32,6 +32,7 @@ const EXPECTED_FACETS = [
   "tempcl",
   "state",
   "mlraoffice",
+  "mlra",
 ];
 
 test("renderHomePage produces complete USDA-styled HTML with required links and classes", () => {
@@ -69,10 +70,10 @@ test("renderHomePage produces complete USDA-styled HTML with required links and 
   assert.match(html, /\?/);
 });
 
-test("renderHomePage includes all 12 facet selects, benchmark checkbox, clear button, and a11y labels", () => {
+test("renderHomePage includes all 13 facet selects, benchmark checkbox, active-filters bar, clear button, and a11y labels", () => {
   const html = renderHomePage({ totalCount: 26123 });
 
-  assert.equal(FACET_FIELDS.length, 12);
+  assert.equal(FACET_FIELDS.length, 13);
   for (const facet of EXPECTED_FACETS) {
     assert.match(
       html,
@@ -86,6 +87,14 @@ test("renderHomePage includes all 12 facet selects, benchmark checkbox, clear bu
     );
   }
 
+  assert.match(html, /<label class="facet-label" for="facet-mlraoffice">Regional Office<\/label>/);
+  assert.doesNotMatch(html, /MLRA Office/);
+  assert.match(html, /<label class="facet-label" for="facet-mlra">MLRA<\/label>/);
+  assert.match(
+    html,
+    /<div id="active-filters" class="active-filters" aria-live="polite" hidden><\/div>/
+  );
+  assert.match(html, /class="facet-checkbox-row benchmark-toggle"/);
   assert.match(html, /<input id="facet-benchmark" type="checkbox" name="benchmark" data-facet="benchmark">/);
   assert.match(html, /<label for="facet-benchmark">/);
   assert.match(html, /<label class="home-search-label" for="series-search">/);
@@ -158,7 +167,6 @@ test("computeNextWindow and buildFacetOptions handle 26k pagination and active c
 
   const opts = buildFacetOptions(["Alfisols", "Mollisols"], { Mollisols: 42 }, "Entisols");
   assert.deepEqual(opts, [
-    { value: "Alfisols", label: "Alfisols (0)", count: 0, selected: false },
     { value: "Mollisols", label: "Mollisols (42)", count: 42, selected: false },
     { value: "Entisols", label: "Entisols (0)", count: 0, selected: true },
   ]);
@@ -365,7 +373,10 @@ test("initHomeApp hydrates search-index, renders bounded batch, loads strip shar
   searchInput.value = "ANTI*";
   searchInput.dispatch("input");
   assert.equal(grid.children.length, 1);
-  assert.equal(elements.get("home-status").textContent, "Showing 1 of 5 series");
+  assert.equal(
+    elements.get("home-status").textContent,
+    "Showing 1 of 5 series (1 active filter — facet counts reflect active filters)",
+  );
   assert.equal(elements.get("gallery-more-wrap").hidden, true);
 
   elements.get("home-clear-btn").dispatch("click");

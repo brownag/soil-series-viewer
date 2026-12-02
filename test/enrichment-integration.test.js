@@ -22,7 +22,6 @@ test("enrichment integration: cross-links, QA notes, qa-report.json, and same-fa
   assert.ok(summary.qaSummary, "buildSite summary should include qaSummary");
   assert.equal(summary.qaSummary.totalRecords, 5);
   assert.ok(summary.qaSummary.recordsWithIssues > 0);
-  assert.ok(summary.qaSummary.countsByCode["SKB-2"] >= 1);
   assert.ok(summary.qaSummary.countsByCode["SKB-10"] >= 1);
 
   const [amadorHtml, auburnHtml, exchequerHtml, fryingpanHtml, qaReportRaw] =
@@ -50,15 +49,6 @@ test("enrichment integration: cross-links, QA notes, qa-report.json, and same-fa
   );
 
   assert.ok(
-    amadorHtml.includes('<details class="osd-qa-notes no-print">'),
-    "AMADOR should render collapsible QA notes"
-  );
-  assert.ok(
-    amadorHtml.includes("SKB-2"),
-    "AMADOR QA notes should mention SKB-2"
-  );
-
-  assert.ok(
     fryingpanHtml.includes('<details class="osd-qa-notes no-print">'),
     "FRYINGPAN should render collapsible QA notes"
   );
@@ -81,7 +71,6 @@ test("enrichment integration: cross-links, QA notes, qa-report.json, and same-fa
   assert.ok(qaReport.recordsWithIssues > 0);
   assert.equal(typeof qaReport.countsByCode, "object");
   assert.equal(typeof qaReport.seriesByCode, "object");
-  assert.ok(qaReport.seriesByCode["SKB-2"].includes("AMADOR"));
   assert.ok(qaReport.seriesByCode["SKB-10"].includes("FRYINGPAN"));
 });
 

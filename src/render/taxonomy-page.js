@@ -36,7 +36,7 @@ export function escapeHtml(value) {
  * @param {string} [options.appScriptHref="../assets/taxonomy-app.js"]
  * @param {number} [options.totalSeries=0]
  * @param {number} [options.classifiedSeries=0]
- * @param {string} [options.title="Soil Taxonomy Explorer — USDA-NRCS Soil Series Viewer"]
+ * @param {string} [options.title="Taxonomy Tree — USDA-NRCS Soil Series Viewer"]
  * @param {string} [options.subtitle]
  * @returns {string}
  */
@@ -53,7 +53,7 @@ export function renderTaxonomyPage(options = {}) {
     typeof opts.classifiedSeries === "number" && Number.isFinite(opts.classifiedSeries)
       ? opts.classifiedSeries
       : 0;
-  const title = opts.title ?? "Soil Taxonomy Explorer — USDA-NRCS Soil Series Viewer";
+  const title = opts.title ?? "Taxonomy Tree — USDA-NRCS Soil Series Viewer";
   const subtitle =
     opts.subtitle ??
     "Browse the 5-rank USDA Soil Taxonomy hierarchy and Keys to Soil Taxonomy (13th ed., 2022) criteria.";
@@ -81,13 +81,13 @@ export function renderTaxonomyPage(options = {}) {
     `        <h1 class="tax-title">${escapeHtml(title)}</h1>`,
     `        <nav class="tax-nav" aria-label="Primary navigation">`,
     `          <a href="../index.html">All Series</a>`,
-    `          <a href="./index.html" aria-current="page">Taxonomy Explorer</a>`,
+    `          <a href="./index.html" aria-current="page">Taxonomy Tree</a>`,
     `          <a href="../glossary/index.html">Glossary &amp; Features</a>`,
     `        </nav>`,
     `      </div>`,
     `      <div class="tax-subtitle">${escapeHtml(subtitle)}</div>`,
     `    </header>`,
-    `    <main id="taxonomy-app" class="tax-main" aria-label="Soil Taxonomy Explorer">`,
+    `    <main id="taxonomy-app" class="tax-main" aria-label="Taxonomy Tree">`,
     `      <nav id="tax-breadcrumbs" class="tax-breadcrumbs" aria-label="Taxonomy breadcrumb"></nav>`,
     `      <div id="tax-status" class="tax-status" role="status" aria-live="polite">${escapeHtml(initialStatus)}</div>`,
     `      <section id="tax-criteria" class="tax-criteria" aria-label="Keys to Soil Taxonomy criteria" hidden></section>`,

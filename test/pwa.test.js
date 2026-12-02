@@ -15,7 +15,7 @@ test("DEFAULT_STATIC_PATHS and DEFAULT_DYNAMIC_PATHS include expected assets", (
   assert.ok(DEFAULT_STATIC_PATHS.includes(""));
   assert.ok(DEFAULT_STATIC_PATHS.includes("index.html"));
   assert.ok(DEFAULT_STATIC_PATHS.includes("manifest.json"));
-  assert.ok(DEFAULT_STATIC_PATHS.includes("styles/usdastyle.css"));
+  assert.ok(DEFAULT_STATIC_PATHS.includes("usdastyle.css"));
   assert.ok(DEFAULT_STATIC_PATHS.includes("client/fulltext-search.js"));
   assert.ok(DEFAULT_STATIC_PATHS.includes("client/profile-interactive.js"));
   assert.ok(DEFAULT_STATIC_PATHS.includes("taxonomy/index.html"));

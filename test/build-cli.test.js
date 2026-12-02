@@ -110,6 +110,13 @@ test("buildSite emits manifest.json, deterministic sw.js, client modules, and in
   ]);
   assert.doesNotThrow(() => new Function(swA));
 
+  // Every precached STATIC path must exist, or cache.addAll() rejects and the
+  // updated worker never calls skipWaiting() (stuck "waiting" until tabs close).
+  const staticPaths = JSON.parse(swA.match(/const STATIC_PATHS = (\[[\s\S]*?\]);/)[1]);
+  for (const p of staticPaths) {
+    assert.ok(fs.existsSync(path.join(outA, p || "index.html")), `precached path missing from build: ${p}`);
+  }
+
   const versionA = swA.match(/const CACHE_VERSION = "([^"]+)";/)?.[1];
   const versionB = swB.match(/const CACHE_VERSION = "([^"]+)";/)?.[1];
   const versionC = swC.match(/const CACHE_VERSION = "([^"]+)";/)?.[1];

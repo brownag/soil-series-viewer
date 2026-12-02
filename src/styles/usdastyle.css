@@ -520,7 +520,7 @@ a.osd-series-link:hover {
   flex-direction: column;
   align-items: center;
   gap: 4px;
-  width: 76px;
+  width: 84px;
   padding: 6px 4px;
   background-color: var(--usda-surface-bg);
   border: 1px solid var(--usda-footer-border);
@@ -544,10 +544,14 @@ a.osd-series-link:hover {
 
 .osd-competing-name {
   font-family: var(--usda-font-chrome);
-  font-size: var(--usda-font-chrome-size);
-  font-weight: bold;
+  font-size: 9.5px;
+  font-weight: normal;
   line-height: 1.25;
-  word-break: break-word;
+  word-break: normal;
+  overflow-wrap: normal;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .osd-competing-panel .osd-competing-more {

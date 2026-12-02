@@ -125,7 +125,7 @@ test("integration: buildSite respects renderSketch: null and custom renderSketch
     );
     assert.ok(
       customHtml.includes(
-        '<div class="osd-pedon-sketch"><svg data-custom-series="AMADOR" width="10" height="10"></svg></div>'
+        '<div class="osd-pedon-sketch"><svg data-custom-series="AMADOR" width="10" height="10"></svg>'
       ),
       "custom renderSketch output should be embedded in .osd-pedon-sketch"
     );

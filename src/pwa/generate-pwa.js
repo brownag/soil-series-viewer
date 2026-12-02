@@ -16,6 +16,7 @@ export const DEFAULT_STATIC_PATHS = Object.freeze([
   "client/taxonomy-app.js",
   "client/glossary-app.js",
   "client/fulltext-search.js",
+  "client/profile-export.js",
   "client/profile-interactive.js",
   "taxonomy/index.html",
   "glossary/index.html",

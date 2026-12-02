@@ -206,6 +206,14 @@ body {
   border-radius: 2px;
   print-color-adjust: exact;
   -webkit-print-color-adjust: exact;
+  transition: transform 0.1s;
+}
+
+.munsell-chip:hover,
+.osd-munsell-chip:hover {
+  position: relative;
+  z-index: 1;
+  transform: scale(3);
 }
 
 .munsell-notation {
@@ -365,6 +373,11 @@ function stripInteractiveMarkup(html) {
         .join(" ");
       return `class=${quote}${filtered}${quote}`;
     }
+  );
+  cleaned = cleaned.replace(
+    /(<nav\b[^>]*\bosd-taxon-breadcrumb\b[^>]*>)([\s\S]*?)(<\/nav>)/gi,
+    (_m, open, inner, close) =>
+      `${open}${inner.replace(/<a\b[^>]*>([\s\S]*?)<\/a>/gi, "<span>$1</span>")}${close}`
   );
   cleaned = cleaned.replace(
     /\s+(?:data-pagefind-[a-z-]+|tabindex|on[a-z]+)(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+))?/gi,

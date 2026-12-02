@@ -156,6 +156,7 @@ test("resolveCanonicalSeriesPath: returns null for non-series and invalid paths"
 
 test("deriveBasePath: detects root, OSD prefix, and GitHub Pages repo subpaths", () => {
   assert.equal(deriveBasePath("/amador", "example.com"), "/");
+  assert.equal(deriveBasePath("//attacker.example/osd/a/amador", "example.com"), "/attacker.example/");
   assert.equal(deriveBasePath("/OSD_Docs/a/amador.html", "example.com"), "/");
   assert.equal(
     deriveBasePath("/soil-series-viewer/amador", "ncss-tech.github.io"),

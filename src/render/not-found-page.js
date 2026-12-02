@@ -181,6 +181,7 @@ export function deriveBasePath(pathname, hostname = "") {
   if (typeof pathname !== "string") {
     return "/";
   }
+  pathname = pathname.replace(/\/{2,}/g, "/");
   const osdMatch = pathname.match(/^(.*?)\/(?:osd_docs|osd)(?:\/|$)/i);
   if (osdMatch) {
     return osdMatch[1] ? osdMatch[1] + "/" : "/";

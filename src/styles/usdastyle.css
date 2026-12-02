@@ -607,3 +607,34 @@ a.osd-series-link:hover {
     break-inside: avoid;
   }
 }
+
+/* Inline Munsell color chip before each notation in narrative text */
+.munsell-chip {
+  display: inline-block;
+  /* Cap height: sits on the baseline and matches the digits beside it. */
+  box-sizing: border-box;
+  width: 0.7em;
+  height: 0.7em;
+  margin-right: 0.15em;
+  vertical-align: baseline;
+  border: 1px solid #555;
+  border-radius: 2px;
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+
+/* Hover enlarges the chip in place; the title tooltip shows the notation. */
+.munsell-chip {
+  transition: transform 0.1s;
+}
+
+.munsell-chip:hover {
+  position: relative;
+  z-index: 1;
+  transform: scale(3);
+}
+
+/* Keep opening bracket, chip, and notation on one line */
+.munsell-notation {
+  white-space: nowrap;
+}

@@ -24,8 +24,8 @@ test('defines required USDA/NRCS palette custom properties and colors', () => {
     '#000000',
     '#248621',
     '#228623',
-    '#000099',
-    '#660099',
+    '#176315',
+    '#2d4f4a',
     '#B8B8B8',
   ];
   for (const hex of requiredTokens) {

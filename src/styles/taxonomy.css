@@ -105,6 +105,7 @@ body {
   margin-bottom: 10px;
   background-color: var(--usda-nav-right-bg, #F2F2F2);
   border: 1px solid var(--usda-footer-border, #B8B8B8);
+  font-size: 13px;
   font-weight: bold;
 }
 
@@ -261,9 +262,9 @@ body {
 
 .tax-card-name {
   font-family: var(--usda-font-narrative, Georgia, "Times New Roman", Times, serif);
-  font-size: 14px;
+  font-size: 15px;
   font-weight: bold;
-  color: var(--usda-link, #000099);
+  color: var(--usda-link, #176315);
   word-break: break-word;
 }
 

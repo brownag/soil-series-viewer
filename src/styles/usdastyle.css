@@ -9,8 +9,8 @@
   --usda-table-header-bg: #248621;
   --usda-table-border: #228623;
   --usda-table-header-text: #ffffff;
-  --usda-link: #000099;
-  --usda-link-visited: #660099;
+  --usda-link: #176315;
+  --usda-link-visited: #2d4f4a;
   --usda-footer-border: #B8B8B8;
   --usda-nav-left-bg: #C5C5C5;
   --usda-nav-right-bg: #F2F2F2;
@@ -90,6 +90,17 @@ a:hover {
   font-weight: normal;
   color: var(--usda-link);
   text-decoration: underline;
+}
+
+.osd-narrative a:link,
+.osd-narrative a:visited {
+  text-decoration: underline;
+  text-decoration-style: dotted;
+  text-underline-offset: 2px;
+}
+
+.osd-narrative a:hover {
+  text-decoration-style: solid;
 }
 
 a img {
@@ -191,8 +202,8 @@ a.osd-series-link:hover {
 
 .osd-taxon-breadcrumb {
   font-family: var(--usda-font-chrome);
-  font-size: var(--usda-font-chrome-size);
-  line-height: 1.4;
+  font-size: 13px;
+  line-height: 1.45;
   margin-top: 6px;
   padding: 4px 8px;
   background-color: var(--usda-nav-right-bg);

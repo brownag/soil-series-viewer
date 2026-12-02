@@ -10,6 +10,7 @@
 import fs from "node:fs/promises";
 import http from "node:http";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -109,7 +110,7 @@ export function createStaticServer(rootDir) {
   });
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const { dir, port } = parseArgs(process.argv.slice(2));
   const server = createStaticServer(dir);
   server.listen(port, () => {

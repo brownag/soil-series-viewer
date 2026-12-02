@@ -17,6 +17,9 @@ concurrency:
   group: pages
   cancel-in-progress: false
 
+env:
+  SOIL_PROFILES_REF: main
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -49,7 +52,7 @@ jobs:
           mkdir -p "$UPSTREAM_DIR"
           git clone --depth 1 https://github.com/ncss-tech/OSDRegistry.git "$UPSTREAM_DIR/OSDRegistry"
           git clone --depth 1 https://github.com/ncss-tech/SoilKnowledgeBase.git "$UPSTREAM_DIR/SoilKnowledgeBase"
-          git clone --depth 1 https://github.com/brownag/SoilProfiles.js.git "$UPSTREAM_DIR/SoilProfiles.js"
+          git clone --depth 1 --branch "$SOIL_PROFILES_REF" https://github.com/brownag/SoilProfiles.js.git "$UPSTREAM_DIR/SoilProfiles.js"
           git clone --depth 1 https://github.com/brownag/DST.git "$UPSTREAM_DIR/DST"
 
       - name: Ensure SoilProfiles.js bundle is built

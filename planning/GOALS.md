@@ -1,6 +1,6 @@
 # Project Goals (`planning/GOALS.md`)
 
-Last Updated: 2026-12-01
+Last Updated: 2026-12-02
 Source State: `planning/STATE_6.md` (Orchestrations 1–6 complete)
 
 ## Completed Goals
@@ -27,6 +27,8 @@ Source State: `planning/STATE_6.md` (Orchestrations 1–6 complete)
 - **[G30]** Multi-valued MLRA facet filter parsed from SKB `DISTRIBUTION AND EXTENT` (`src/index/mlra-extract.js`, `search-index.js`, `search-engine.js`, `home-page.js`) — completed in Orchestration 6 (`61b29dc`, `8daa846`, `f83b095`, `4c9441b`)
 - **[G31]** Full-text OSD search wired into main gallery, facets, active-filter chips, and CSV export (`src/client/fulltext-search.js`, `src/client/home-app.js`) — completed (`7960a72`)
 - **[G32]** Configurable gallery batch size (`#home-batch-size`), `IntersectionObserver` auto-load, and RFC 4180 CSV export (`#home-export-btn`) — completed (`e3a3079`, `3f00078`)
+- **[G42]** OSD narrative Munsell notations (e.g. `(10YR 4/2)`) render inline color chips via `munsellToHex()` (`src/render/munsell-swatches.js`), sized to cap height, enlarged on hover, and kept on one line with their bracket and notation — completed on `feat/ui-enhancements3` (`a259024`, `dbb4723`, `5342680`); `test/munsell-swatches.test.js` passes.
+- **[G43]** Series pages export the profile sketch and the pinned comparison set (shared depth scale) as SVG or 2x PNG in light or dark theme (`src/client/profile-export.js`, `renderExportToolbar()` in `src/render/series-page.js`); dark theme swaps the SoilProfiles.js chrome palette without touching horizon fills; `test/profile-export.test.js` passes and all 8 format/theme/target downloads verified in headless Chrome — completed on `feat/ui-enhancements4`.
 
 ## Circled Goal (Active)
 

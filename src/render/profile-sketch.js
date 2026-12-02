@@ -13,14 +13,14 @@ import {
 } from "../lib/soil-profiles.js";
 
 export const DEFAULT_SKETCH_OPTIONS = Object.freeze({
-  // Compact width when no right-hand annotations are needed; expands to
-  // ANNOTATED_SKETCH_WIDTH when thin horizons require right-hand labels.
+  // Compact width when no right-hand annotations are needed (annotations disabled);
+  // expands to ANNOTATED_SKETCH_WIDTH when thin horizons require right-hand labels.
   width: 140,
   height: 320,
   mode: "depth",
 });
 
-const ANNOTATED_SKETCH_WIDTH = 170;
+const ANNOTATED_SKETCH_WIDTH = 200;
 
 export const FALLBACK_HORIZON_COLOR = "#cccccc";
 
@@ -225,7 +225,7 @@ export function renderProfileSketch(record, options = {}) {
   const collection = new SoilProfileCollection([profile]);
 
   const svg = renderStaticSVG(collection, {
-    annotations: { enabled: true, position: "right", showLegend: false },
+    annotations: { enabled: depthAnnotations.length > 0, position: "right", showLegend: false },
     ...restOptions,
     width,
     height,

@@ -1,7 +1,7 @@
 # Project Goals (`planning/GOALS.md`)
 
 Last Updated: 2026-12-02
-Source State: `planning/STATE_8.md` (Orchestrations 1–8 complete)
+Source State: `planning/STATE_9.md` (Orchestrations 1–9 complete; PR #16 merged)
 
 ## Completed Goals
 
@@ -34,6 +34,12 @@ Source State: `planning/STATE_8.md` (Orchestrations 1–8 complete)
 - **[G52]** KST/DST-aligned taxonomy criteria box styling (stray bullets removed, emphasized leading taxon codes, consistent trailing taxon name + page number styling) — completed in Orchestration 8 on `feat/ui-enhancements6` (`48c251a`).
 - **[G53]** Taxonomy tree nodes sorted by KST 2022 taxon code (keying order, `Typic` last) with `OBSOLETE` badge for uncoded order–subgroup taxa and `Unclassified` strictly last — completed in Orchestration 8 on `feat/ui-enhancements6` (`0bdb92e`, `48c251a`).
 
+- **[G15]** Canonical slugs with `OSD_Docs/<L>/<NAME>.html` compatibility and punctuation/casing redirects — closed in `f8cc8f3` (`docs/cross-site-urls` branch).
+- **[G33]** `renderProfileSketch()` uses `SoilProfiles.js 0.4.0` native `horizonLabelLeaders: true`; manual `depthAnnotations` workaround removed (`02147ff`, `32c4746`).
+- **[G34]** `src/lib/soil-profiles.js` enforces `MIN_SOIL_PROFILES_VERSION = "0.4.0"`. CI still clones SoilProfiles.js `main`, but an incompatible bundle fails loudly.
+- **[G49]** Series pages export standalone profile HTML (`.html`) alongside `.txt`/`.json` (`src/client/profile-html-export.js`) — completed in Orchestration 9 (`ca3a5b1`, `19c6e76`; PR #16).
+- **[G54]** Subgroup views group/filter families by family class (`fc` metadata in `taxonomy-tree.json`, `.tax-family-controls`) — completed in Orchestration 9 (`4ca471d`, `8a62ae1`; PR #16).
+
 ## Circled Goal (Active)
 
 - **[G56]** *(Orthogonal — live-site harm)* The viewer publishes series pages only for series with an SC (`SCDB.csv`) entry; SKB-only keys are logged at build time instead of rendered (`src/loader/index.js` key set built from `scMap`, SKB as enrichment).
@@ -41,26 +47,18 @@ Source State: `planning/STATE_8.md` (Orchestrations 1–8 complete)
   - Exit criteria: `make test` passes a loader test asserting SKB-only keys are excluded and reported; after deploy, the deleted series' pages return 404 and the build log lists remaining SKB-only keys (reviewed for legitimate oddball exceptions).
   - First action: Pull `../OSDRegistry` and `../SoilKnowledgeBase` (G57), then count SKB-only keys against current SC before switching the key set.
 
-- **[G35]** Same-origin multi-app URL & deep-link contract (`docs/cross-site-urls.md`) is documented for hosting on `openssurgo.org` as `/` (`soillite`), `/OSD` (`soil-series-viewer`), and `/DST` (`DST`) — with configurable base paths for standalone/GitHub Pages deploys, subpath-safe `sw.js`/`manifest.json` scopes, and `G15` canonical series/taxon URLs (`OSD_Docs/<L>/<NAME>.html` compat + punctuation/casing redirects).
-  - Why now: Locking the unified `openssurgo.org` (`/`, `/OSD`, `/DST`) URL & subpath contract eliminates CORS friction for `/api/series/{name}` and immediately unblocks parallel work on `DST` (`G36`), `soillite` (`G37`), outbound/inbound cross-links (`G26`, `G38`, `G40`), live SSURGO series embeds (`G39`), and shared navigation (`G41`).
-  - Exit criteria: `docs/cross-site-urls.md` defines canonical `/`, `/OSD`, `/DST` paths, query params, encoding/casing rules, and PWA subpath scopes; `make test` passes canonical slug/redirect tests in `soil-series-viewer`.
-  - First action: Hand `[G35]`–`[G41]` to `plan-wave` to lock URL templates against `../DST/index.html` and `../soillite/core/app.py` and draft the cross-repo execution plan.
-
-- **[G33]** *(Orthogonal)* `renderProfileSketch()` adopts `SoilProfiles.js 0.4.0` native `horizonLabelLeaders: true` and removes the manual `INSIDE_LABEL_MIN_PX` / `depthAnnotations` / `ANNOTATED_SKETCH_WIDTH` workaround in `src/render/profile-sketch.js`, with unit tests covering thin horizons, long ("alphabet soup") horizon names, and nameless horizons.
-  - Why now: `SoilProfiles.js 0.4.0` (`fix/nameless-horizons`) vertically centers inside labels at `>= 12px` and provides native stacked leader labels with auto-sized columns, making the `15px` workaround redundant and slightly out of sync.
-  - Exit criteria: `node --test test/profile-sketch.test.js` passes against `SoilProfiles.js 0.4.0` with no manual `depthAnnotations` workaround in `src/render/profile-sketch.js`.
-  - First action: Plan and execute Orchestration 7 covering G33, G34, G18 closure, and G15.
-
-- **[G54]** *(Orthogonal — `feat/ui-enhancements7`)* Subgroup views with many families (e.g., `Typic Haploxerolls`, 32 families) provide optional family-class grouping/filtering (particle size, temperature class, mineralogy, reaction, CEC activity) to organize large family lists.
-  - Why now: Immediately makes high-cardinality subgroups browsable in the Taxonomy Explorer without scrolling 30+ unsorted family cards.
-  - Exit criteria: `taxonomy-tree.json` carries family-class metadata (or client parses it cleanly), subgroup view offers group/filter controls, and `make test` passes.
-  - First action: Plan `G54` + `G49` via `plan-wave` (`EXECUTION_PLAN_9.md`) on `feat/ui-enhancements7`.
-- **[G49]** *(Orthogonal — `feat/ui-enhancements7`)* Series pages offer a standalone profile HTML export (`.html`) alongside Raw OSD (`.txt`) and Parsed JSON (`.json`), exporting clean, self-contained profile HTML.
-  - Why now: Completes the series-page download triad (`.txt`, `.json`, `.html`) cleanly on `feat/ui-enhancements7` in parallel with `G54` (disjoint files).
-  - Exit criteria: Series pages provide a working standalone `.html` export with inlined minimal CSS/SVG and unit test coverage; `make test` passes.
-  - First action: Lock client-side Blob download vs. build-time `.html` file in `plan-wave` (`EXECUTION_PLAN_9.md`).
-
 ## Sequenced Goals (Dependency DAG)
+
+- **[G57]** Local `../OSDRegistry` / `../SoilKnowledgeBase` clones match upstream (local `SCDB.csv` was 2025-09-15; upstream refreshed 2026-11-30), and the build records each source's snapshot date in `data/qa-report.json` and the site footer.
+  - Depends on: None (first action of G56; unblocks G58, G59 measurements on current data).
+- **[G58]** `data/qa-report.json` (`src/qa/detect.js`) flags Established series with null SC `mlraoffice`, attaching the office named in the OSD "SSRO responsible" line as evidence (279 such series in NASIS on 2026-12-02: 164 AK, 178 established 2024–2026).
+  - Depends on: G57
+- **[G59]** When SC `mlraoffice` is null, the Regional Office facet falls back to the OSD SSRO line, labeled as derived (e.g. "Southwest (from OSD)"), never overriding a non-null SC value.
+  - Depends on: G58 (evidence list); requires an explicit data-policy exception for display-side derivation.
+
+- **[G35]** `docs/cross-site-urls.md` defines the same-origin URL & deep-link contract for `openssurgo.org`: `/` (`soillite`), `/OSD` (`soil-series-viewer`), `/DST` (`DST`) — canonical paths, `?series=<name>` / `?taxon=<code>` params, name encoding/casing (matching `seriesNameToKey()`), the `/api/series/{name}` shape, and configurable base URLs.
+  - Depends on: None. Draft exists on unpushed local branch `docs/cross-site-urls` (`e61322b`, plus cross-site plan `d314f8c`/`38ac07c` saved as `EXECUTION_PLAN_8.md`, which now collides with main's Orchestration 8 — rename to `_10` when landing).
+  - Unblocks: G36, G37, G40, G41, then G26, G38, G39.
 
 - **[G36]** `../DST` (`humus.rocks/DST`) parses `?taxon=<code>` (and taxon name fallback) on load to preselect/key out the taxon in `index.html`.
   - Depends on: G35
@@ -76,23 +74,11 @@ Source State: `planning/STATE_8.md` (Orchestrations 1–8 complete)
   - Depends on: G37, G38
 - **[G41]** Shared cross-site navigation links in header/footer across `soil-series-viewer`, `openssurgo.org`, and `humus.rocks/DST`.
   - Depends on: G35
-- **[G34]** CI workflows (`.github/workflows/{test,build-and-deploy}.yml`) and `src/lib/soil-profiles.js` pin or verify the minimum `SoilProfiles.js` ref/version (`>= 0.4.0`) so upstream changes cannot silently drift or break builds.
-  - Depends on: None (enables safe CI rollout of G33 once `SoilProfiles.js 0.4.0` is merged/tagged).
-
-- **[G57]** Local `../OSDRegistry` / `../SoilKnowledgeBase` clones match upstream (local `SCDB.csv` was 2025-09-15; upstream refreshed 2026-11-30), and the build records each source's snapshot date in `data/qa-report.json` and the site footer.
-  - Depends on: None (first action of G56; unblocks G58, G59 measurements on current data).
-- **[G58]** `data/qa-report.json` (`src/qa/detect.js`) flags Established series with null SC `mlraoffice`, attaching the office named in the OSD "SSRO responsible" line as evidence (279 such series in NASIS on 2026-12-02: 164 AK, 178 established 2024–2026).
-  - Depends on: G57
-- **[G59]** When SC `mlraoffice` is null, the Regional Office facet falls back to the OSD SSRO line, labeled as derived (e.g. "Southwest (from OSD)"), never overriding a non-null SC value.
-  - Depends on: G58 (evidence list); requires an explicit data-policy exception for display-side derivation.
 
 ## Independent Backlog
 
 - **[G55]** Multi-valued spatial & family facets: support all states and MLRAs where a series is used (beyond type-location `areasymbol` only) as well as multi-valued mineralogy and "taxonomic family other" criteria, sourced from SCDB child-table snapshots and/or OSD header first-line state parsing.
   - Depends on: G30 (complete); evaluate SCDB child-table snapshot availability vs. OSD header parsing.
-- **[G15]** Hosting and URL scheme serves canonical slugs with URL rewriting for `OSD_Docs/<L>/<NAME>.html` compatibility and redirects for punctuation/casing edge cases.
-  - Depends on: G2 (complete)
-
 - **[G60]** `../OSDRegistry` weekly refresh (`refresh_registry()`) removes `OSD/*.txt` for series absent from `SC/SCDB.csv`, and `DELETED.md` lists each removed name with its last commit (git history remains the archive).
   - Depends on: None (separate repo; viewer protection comes from G56).
 

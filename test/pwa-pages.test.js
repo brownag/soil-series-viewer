@@ -20,8 +20,8 @@ test("renderHomePage includes PWA head tags, ./sw.js registration, and #fulltext
   assert.match(html, /<meta name="theme-color" content="#1a472a">/);
   assert.match(html, /navigator\.serviceWorker\.register\("\.\/sw\.js"\)/);
 
-  assert.match(html, /<details id="fulltext-search-panel" class="home-fulltext-panel">/);
-  assert.match(html, /<summary>Full-Text OSD Search<\/summary>/);
+  assert.match(html, /id="fulltext-search-panel" class="[^"]*home-fulltext-panel"/);
+  assert.match(html, /id="fulltext-search-hint" class="home-search-hint"/);
   assert.match(html, /id="fulltext-search-input"[^>]*data-fulltext-input/);
   assert.match(html, /id="fulltext-search-clear"[^>]*data-fulltext-clear/);
   assert.match(html, /id="fulltext-search-status"[^>]*data-fulltext-status/);

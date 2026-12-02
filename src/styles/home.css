@@ -84,13 +84,27 @@ body {
   margin-bottom: 12px;
 }
 
+.home-search-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 12px;
+  width: 100%;
+}
+
 .home-search-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1 1 300px;
+  min-width: 0;
+}
+
+.home-search-input-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  flex: 1 1 360px;
-  min-width: 0;
+  gap: 6px;
 }
 
 .home-search-label {
@@ -117,7 +131,7 @@ body {
 
 .home-search-hint {
   color: #444444;
-  font-size: 10px;
+  font-size: 11px;
 }
 
 .home-toolbar-actions {
@@ -148,11 +162,11 @@ body {
   color: var(--usda-table-header-text, #ffffff);
 }
 
-/* Collapsible full-text OSD search panel */
+/* Inline full-text OSD search column inside toolbar */
 .home-fulltext-panel {
-  margin-bottom: 12px;
-  border: 1px solid var(--usda-footer-border, #B8B8B8);
-  background-color: var(--usda-nav-right-bg, #F2F2F2);
+  margin: 0;
+  border: 0;
+  background-color: transparent;
 }
 
 .home-fulltext-panel > summary {
@@ -513,6 +527,11 @@ body {
   .home-toolbar {
     flex-direction: column;
     align-items: stretch;
+  }
+
+  .home-search-group {
+    flex: none;
+    width: 100%;
   }
 
   .home-layout {

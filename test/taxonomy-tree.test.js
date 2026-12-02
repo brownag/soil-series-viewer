@@ -631,3 +631,134 @@ test("buildTaxonomyTree and buildTaxonBreadcrumb: real corpus subset AMADOR and 
     },
   ]);
 });
+
+test("buildTaxonomyTree: attaches compact fc metadata on family nodes and omits fc on non-family or empty nodes", () => {
+  const tree = buildTaxonomyTree([
+    {
+      key: "FULL_FC",
+      name: "Full FC",
+      letter: "F",
+      status: "Established",
+      sc: {
+        taxorder: "Inceptisols",
+        taxsuborder: "Xerepts",
+        taxgrtgroup: "Haploxerepts",
+        taxsubgrp: "Typic Haploxerepts",
+        taxclname: "Loamy, mixed, superactive, nonacid, thermic Typic Haploxerepts",
+        taxpartsize: "  loamy  ",
+        taxtempcl: " thermic ",
+        taxminalogy: "mixed",
+        taxreaction: " nonacid ",
+        taxceactcl: "superactive ",
+      },
+    },
+    {
+      key: "PARTIAL_FC",
+      name: "Partial FC",
+      letter: "P",
+      status: "Established",
+      sc: {
+        taxorder: "Inceptisols",
+        taxsuborder: "Xerepts",
+        taxgrtgroup: "Haploxerepts",
+        taxsubgrp: "Typic Haploxerepts",
+        taxclname: "Fine-loamy, mixed, mesic Typic Haploxerepts",
+        taxpartsize: "fine-loamy",
+        taxtempcl: "   ",
+        taxminalogy: "NA",
+        taxreaction: "na",
+        taxceactcl: null,
+      },
+    },
+    {
+      key: "PARTIAL_FC_2",
+      name: "Partial FC 2",
+      letter: "P",
+      status: "Established",
+      sc: {
+        taxorder: "Inceptisols",
+        taxsuborder: "Xerepts",
+        taxgrtgroup: "Haploxerepts",
+        taxsubgrp: "Typic Haploxerepts",
+        taxclname: "Fine-loamy, mixed, mesic Typic Haploxerepts",
+        taxpartsize: "ignored-override",
+        taxtempcl: " mesic ",
+        taxminalogy: "mixed",
+        taxreaction: " Na ",
+      },
+    },
+    {
+      key: "NO_FC",
+      name: "No FC",
+      letter: "N",
+      status: "Tentative",
+      sc: {
+        taxorder: "Inceptisols",
+        taxsuborder: "Xerepts",
+        taxgrtgroup: "Haploxerepts",
+        taxsubgrp: "Typic Haploxerepts",
+        taxclname: "Sandy, siliceous, frigid Typic Haploxerepts",
+        taxpartsize: "",
+        taxtempcl: "NA",
+        taxminalogy: "na",
+        taxreaction: null,
+      },
+    },
+    {
+      key: "SUBGROUP_ONLY",
+      name: "Subgroup Only",
+      letter: "S",
+      status: "Tentative",
+      sc: {
+        taxorder: "Inceptisols",
+        taxsuborder: "Xerepts",
+        taxgrtgroup: "Haploxerepts",
+        taxsubgrp: "Lithic Haploxerepts",
+        taxclname: null,
+        taxpartsize: "loamy",
+        taxtempcl: "thermic",
+      },
+    },
+  ]);
+
+  const order = tree.orders[0];
+  const suborder = order.children[0];
+  const greatgroup = suborder.children[0];
+  const lithicSubgroup = greatgroup.children.find((n) => n.name === "Lithic Haploxerepts");
+  const typicSubgroup = greatgroup.children.find((n) => n.name === "Typic Haploxerepts");
+
+  // Non-family nodes never carry fc, even if SC has family-class fields
+  for (const nonFamily of [order, suborder, greatgroup, lithicSubgroup, typicSubgroup]) {
+    assert.equal(Object.hasOwn(nonFamily, "fc"), false);
+    assert.equal(nonFamily.fc, undefined);
+  }
+
+  const fullFamily = typicSubgroup.children.find(
+    (n) => n.name === "Loamy, mixed, superactive, nonacid, thermic Typic Haploxerepts"
+  );
+  assert.deepEqual(fullFamily.fc, {
+    ps: "loamy",
+    temp: "thermic",
+    min: "mixed",
+    rx: "nonacid",
+    cec: "superactive",
+  });
+
+  // Updated from second record in same family without overwriting existing keys or adding NA/null
+  const partialFamily = typicSubgroup.children.find(
+    (n) => n.name === "Fine-loamy, mixed, mesic Typic Haploxerepts"
+  );
+  assert.deepEqual(partialFamily.fc, {
+    ps: "fine-loamy",
+    temp: "mesic",
+    min: "mixed",
+  });
+  assert.deepEqual(Object.keys(partialFamily.fc).sort(), ["min", "ps", "temp"]);
+
+  // Family node with all 5 absent/empty/null/NA omits fc completely
+  const noFcFamily = typicSubgroup.children.find(
+    (n) => n.name === "Sandy, siliceous, frigid Typic Haploxerepts"
+  );
+  assert.equal(Object.hasOwn(noFcFamily, "fc"), false);
+  assert.equal(noFcFamily.fc, undefined);
+});

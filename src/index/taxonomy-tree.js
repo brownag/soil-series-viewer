@@ -14,6 +14,14 @@ const TAXON_RANKS = [
 
 const BREADCRUMB_RANKS = TAXON_RANKS.slice(0, 4);
 
+const FAMILY_CLASS_FIELDS = [
+  ["ps", "taxpartsize"],
+  ["temp", "taxtempcl"],
+  ["min", "taxminalogy"],
+  ["rx", "taxreaction"],
+  ["cec", "taxceactcl"],
+];
+
 /**
  * Convert a taxon name to a lowercase kebab-case slug.
  *
@@ -43,6 +51,42 @@ function cleanTaxonValue(value) {
   }
   const trimmed = value.trim();
   return trimmed.length > 0 ? trimmed : null;
+}
+
+/**
+ * Normalize an optional family-class string field, ignoring empty values and "NA"/"na".
+ *
+ * @param {unknown} value
+ * @returns {string|null}
+ */
+function cleanFamilyClassValue(value) {
+  const cleaned = cleanTaxonValue(value);
+  if (!cleaned || cleaned.toLowerCase() === "na") {
+    return null;
+  }
+  return cleaned;
+}
+
+/**
+ * Extract compact non-empty family-class metadata from an SC record, or null if all absent.
+ *
+ * @param {Record<string, unknown>|null|undefined} sc
+ * @returns {Record<string, string>|null}
+ */
+function extractFamilyClass(sc) {
+  if (!sc || typeof sc !== "object") {
+    return null;
+  }
+  const fc = {};
+  let hasAny = false;
+  for (const [key, field] of FAMILY_CLASS_FIELDS) {
+    const value = cleanFamilyClassValue(sc[field]);
+    if (value) {
+      fc[key] = value;
+      hasAny = true;
+    }
+  }
+  return hasAny ? fc : null;
 }
 
 /**
@@ -184,6 +228,10 @@ function finalizeNode(internalNode) {
     count: internalNode.count,
   };
 
+  if (internalNode.rank === "family" && internalNode.fc) {
+    node.fc = internalNode.fc;
+  }
+
   if (internalNode.childrenMap.size > 0) {
     node.children = Array.from(internalNode.childrenMap.values())
       .map(finalizeNode)
@@ -239,10 +287,25 @@ export function buildTaxonomyTree(records, options = {}) {
           rank,
           code: lookupKstCode(kstCodesByName, name),
           count: 0,
+          fc: null,
           childrenMap: new Map(),
           series: [],
         };
         currentMap.set(name, node);
+      }
+      if (rank === "family") {
+        const fc = extractFamilyClass(record.sc);
+        if (fc) {
+          if (!node.fc) {
+            node.fc = fc;
+          } else {
+            for (const [key, value] of Object.entries(fc)) {
+              if (!Object.hasOwn(node.fc, key)) {
+                node.fc[key] = value;
+              }
+            }
+          }
+        }
       }
       node.count++;
       currentMap = node.childrenMap;

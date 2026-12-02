@@ -63,6 +63,14 @@ jobs:
             npm run build
           fi
 
+      - name: Verify SoilProfiles.js minimum version
+        run: |
+          node --input-type=module -e '
+            import { SOIL_PROFILES_VERSION as v, MIN_SOIL_PROFILES_VERSION as min, isVersionAtLeast } from "./src/lib/soil-profiles.js";
+            if (!isVersionAtLeast(v, min)) { console.error(`SoilProfiles.js ${v} < ${min}`); process.exit(1); }
+            console.log(`SoilProfiles.js ${v} >= ${min}`);
+          '
+
       - name: Restore incremental OSD_Docs build cache
         uses: actions/cache@v6
         with:

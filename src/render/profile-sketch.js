@@ -13,20 +13,14 @@ import {
 } from "../lib/soil-profiles.js";
 
 export const DEFAULT_SKETCH_OPTIONS = Object.freeze({
-  // Compact width when no right-hand annotations are needed (annotations disabled);
-  // expands to ANNOTATED_SKETCH_WIDTH when thin horizons require right-hand labels.
-  width: 140,
+  // Reserves >=50px right-hand leader column while keeping profileWidth ~40-50px.
+  width: 200,
   height: 320,
   mode: "depth",
 });
 
-const ANNOTATED_SKETCH_WIDTH = 200;
-
 export const FALLBACK_HORIZON_COLOR = "#cccccc";
 
-// Matches SoilProfiles.js depth-mode inside-label cutoff (`if (hHeight > 15)`).
-// Horizons at or below 15 px get a right-hand leader label so no horizon is unlabeled.
-const INSIDE_LABEL_MIN_PX = 15;
 // Vertical scale: 4 px per cm of depth, capped so very deep pedons stay a readable size.
 const SKETCH_PX_PER_CM = 4;
 const SKETCH_MAX_HEIGHT_PX = 640;
@@ -136,7 +130,7 @@ export function isPlottableHorizon(horizon) {
  *
  * @param {object} record Joined corpus record from `loadCorpus()`
  * @param {object} [options]
- * @param {number} [options.width=140]
+ * @param {number} [options.width=200]
  * @param {number} [options.height=320]
  * @param {string} [options.mode="depth"]
  * @returns {{ svg: string|null, omittedHorizons: Array<Record<string, unknown>> }}
@@ -154,18 +148,16 @@ export function renderProfileSketch(record, options = {}) {
 
   const mappedHorizons = [];
   const omittedHorizons = [];
-  const plottableDepths = [];
+  let maxDepth = 0;
 
   for (const horizon of rawHorizons) {
     if (!isPlottableHorizon(horizon)) {
       omittedHorizons.push(horizon);
       continue;
     }
-    plottableDepths.push({
-      name: String(horizon.name ?? "").trim() || "?",
-      top: horizon.top,
-      bottom: horizon.bottom,
-    });
+    if (horizon.bottom > maxDepth) {
+      maxDepth = horizon.bottom;
+    }
 
     const { munsellHue, munsellValue, munsellChroma } = selectHorizonMunsell(horizon);
     const mapped = mapToHorizon(
@@ -190,13 +182,13 @@ export function renderProfileSketch(record, options = {}) {
   }
 
   const {
-    width: requestedWidth,
+    width = DEFAULT_SKETCH_OPTIONS.width,
     height: requestedHeight,
     mode = DEFAULT_SKETCH_OPTIONS.mode,
     ...restOptions
   } = options ?? {};
 
-  const maxDepth = Math.max(...plottableDepths.map((d) => d.bottom)) || 100;
+  const effectiveMaxDepth = maxDepth || 100;
   // Unless the caller sets a height, grow with depth so thin horizons get room for labels.
   const height =
     requestedHeight ??
@@ -204,28 +196,18 @@ export function renderProfileSketch(record, options = {}) {
       SKETCH_MAX_HEIGHT_PX,
       Math.max(
         DEFAULT_SKETCH_OPTIONS.height,
-        Math.ceil(maxDepth * SKETCH_PX_PER_CM + DEPTH_MODE_PADDING_PX * 2)
+        Math.ceil(effectiveMaxDepth * SKETCH_PX_PER_CM + DEPTH_MODE_PADDING_PX * 2)
       )
     );
-
-  // Horizons too thin for an inside label get a right-hand annotation label.
-  const depthScale = (height - DEPTH_MODE_PADDING_PX * 2) / maxDepth;
-  const depthAnnotations = plottableDepths
-    .filter((d) => (d.bottom - d.top) * depthScale <= INSIDE_LABEL_MIN_PX)
-    .map((d) => ({ depth: [d.top, d.bottom], label: d.name, leader: true }));
-
-  const width =
-    requestedWidth ??
-    (depthAnnotations.length > 0 ? ANNOTATED_SKETCH_WIDTH : DEFAULT_SKETCH_OPTIONS.width);
 
   const profileId =
     String(record.skb?.SERIES ?? record.name ?? record.key ?? "Profile").trim() ||
     "Profile";
-  const profile = new SoilProfile(profileId, mappedHorizons, undefined, {}, depthAnnotations);
+  const profile = new SoilProfile(profileId, mappedHorizons);
   const collection = new SoilProfileCollection([profile]);
 
   const svg = renderStaticSVG(collection, {
-    annotations: { enabled: depthAnnotations.length > 0, position: "right", showLegend: false },
+    horizonLabelLeaders: true,
     ...restOptions,
     width,
     height,

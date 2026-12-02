@@ -159,6 +159,15 @@ test("buildSite emits manifest.json, deterministic sw.js, client modules, and in
   assert.ok(indexHtml.includes('id="fulltext-search-panel"'));
   assert.ok(indexHtml.includes('href="./manifest.json"'));
   assert.ok(indexHtml.includes("./sw.js"));
+
+  // 404.html exists at site root and contains canonical redirector markup
+  const notFoundPath = path.join(outA, "404.html");
+  assert.ok(fs.existsSync(notFoundPath), "404.html should exist");
+  const notFoundHtml = await fsp.readFile(notFoundPath, "utf8");
+  assert.ok(notFoundHtml.includes("resolveCanonicalSeriesPath"));
+  assert.ok(notFoundHtml.includes("deriveBasePath"));
+  assert.ok(notFoundHtml.includes('id="nf-not-found"'));
+  assert.ok(notFoundHtml.includes('id="nf-home-link"'));
 });
 
 test("buildSite invokes pagefindRunner(outDir) when pagefind: true and returns pagefindResult", async (t) => {

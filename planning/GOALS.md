@@ -81,6 +81,8 @@ Source State: `planning/STATE_6.md` (Orchestrations 1–6 complete)
   - Depends on: G2 (complete)
 - **[G50]** Profile sketch renderer splices a standard `200 cm` bottom depth for bottommost `Cr`/`R`/`Cd` (paralithic, lithic, densic) contact horizons that record a top depth but no bottom depth, with unit tests and display-side QA note consistency (target: next branch after UI Round 5).
   - Depends on: G4 (complete)
+- **[G52]** KST 2022 criteria box in the Taxonomy Explorer (`taxonomy/index.html`, `src/client/taxonomy-app.js`, `src/styles/taxonomy.css`) removes stray left-edge bullet points and adopts KST/DST styling: clean criteria hierarchy, emphasized taxon codes (e.g. **`FEE.`** in `FEE. Other Usterts.`), and consistent styling for trailing taxon names and page references (order through great group).
+  - Depends on: G10 (complete)
 - **[G15]** Hosting and URL scheme serves canonical slugs with URL rewriting for `OSD_Docs/<L>/<NAME>.html` compatibility and redirects for punctuation/casing edge cases.
   - Depends on: G2 (complete)
 

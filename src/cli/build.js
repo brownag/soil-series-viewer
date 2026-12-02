@@ -324,9 +324,7 @@ export async function buildSite(options = {}) {
     limit,
   });
   if (report.skbOnly > 0) {
-    console.warn(
-      `Skipped ${report.skbOnly} SKB-only series (not in SC): ${report.skbOnlyKeys.join(" ")}`
-    );
+    console.warn(`Skipped ${report.skbOnly} SKB-only series (not in SC).`);
   }
 
   const resolvedOut = path.resolve(outDir);
@@ -627,7 +625,7 @@ async function main() {
   }
   const summary = await buildSite(args);
   if (summary.prunedKeys.length > 0) {
-    console.log(`Pruned ${summary.prunedKeys.length} unpublished series: ${summary.prunedKeys.join(" ")}`);
+    console.log(`Pruned ${summary.prunedKeys.length} unpublished series.`);
   }
   console.log(
     `Built ${summary.builtCount} series pages (${summary.txtCopied} txt, ${summary.jsonCopied} json) into ${summary.outDir}`

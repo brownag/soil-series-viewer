@@ -46,7 +46,7 @@ Source State: `planning/STATE_9.md` (Orchestrations 1–9 complete; PR #16 merge
 
 - **[G56]** *(Orthogonal — live-site harm)* The viewer publishes series pages only for series with an SC (`SCDB.csv`) entry; SKB-only keys are logged at build time instead of rendered (`src/loader/index.js` key set built from `scMap`, SKB as enrichment).
   - Why now: The SC/SKB key union publishes 46 series deleted from SC, including ones deleted for offensive names (their pages returned 200 on the live site, verified 2026-12-02). Makes G61 unnecessary for the viewer.
-  - Exit criteria: `make test` passes a loader test asserting SKB-only keys are excluded and reported; after deploy, the deleted series' pages return 404 and the build log lists remaining SKB-only keys (reviewed for legitimate oddball exceptions).
+  - Exit criteria: `make test` passes a loader test asserting SKB-only keys are excluded and reported; after deploy, the deleted series' pages return 404 and the build log reports the SKB-only count (names stay out of public CI logs; review `skbOnlyKeys` locally for legitimate exceptions).
   - First action: Pull `../OSDRegistry` and `../SoilKnowledgeBase` (G57), then count SKB-only keys against current SC before switching the key set.
 
 ## Sequenced Goals (Dependency DAG)

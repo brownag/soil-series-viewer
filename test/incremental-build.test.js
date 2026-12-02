@@ -8,7 +8,9 @@ import path from "node:path";
 import { buildSite, parseCliArgs } from "../src/cli/build.js";
 import {
   CACHE_SCHEMA_VERSION,
+  DEFAULT_TEMPLATE_VERSION,
   computeSeriesHash,
+  computeTemplateVersion,
   loadBuildCache,
   saveBuildCache,
   shouldRebuildSeries,
@@ -117,4 +119,31 @@ test("buildSite --incremental skips unchanged series on second pass and rebuilds
   } finally {
     await fsp.rm(tmpDir, { recursive: true, force: true });
   }
+});
+
+test("computeTemplateVersion changes when renderer code or upstream bundle changes, not client code", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "tplver-"));
+  try {
+    fs.mkdirSync(path.join(dir, "render"));
+    fs.mkdirSync(path.join(dir, "client"));
+    const upstream = path.join(dir, "upstream.js");
+    fs.writeFileSync(path.join(dir, "render", "page.js"), "export const a = 1;");
+    fs.writeFileSync(path.join(dir, "client", "app.js"), "export const c = 1;");
+    fs.writeFileSync(upstream, "v1");
+    const base = computeTemplateVersion(dir, [upstream]);
+    assert.equal(computeTemplateVersion(dir, [upstream]), base, "deterministic");
+
+    fs.writeFileSync(path.join(dir, "client", "app.js"), "export const c = 2;");
+    assert.equal(computeTemplateVersion(dir, [upstream]), base, "client-only change keeps cached pages");
+
+    fs.writeFileSync(path.join(dir, "render", "page.js"), "export const a = 2;");
+    const afterRender = computeTemplateVersion(dir, [upstream]);
+    assert.notEqual(afterRender, base, "renderer change must invalidate cached pages");
+
+    fs.writeFileSync(upstream, "v2");
+    assert.notEqual(computeTemplateVersion(dir, [upstream]), afterRender, "upstream bundle change must invalidate");
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+  assert.match(DEFAULT_TEMPLATE_VERSION, /^src-[0-9a-f]{16}$/);
 });

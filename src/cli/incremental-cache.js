@@ -8,9 +8,44 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import fsp from "node:fs/promises";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+import { DEFAULT_SOIL_PROFILES_PATH } from "../lib/soil-profiles.js";
 
 export const CACHE_SCHEMA_VERSION = 1;
-export const DEFAULT_TEMPLATE_VERSION = "v2";
+
+const SRC_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+
+/**
+ * Hash the code that shapes series HTML: every `src/**\/*.js` except the
+ * browser-only `src/client/`, plus the upstream SoilProfiles.js bundle that
+ * draws the sketches. Any renderer or upstream change re-renders every page.
+ *
+ * @param {string} [srcDir]
+ * @param {string[]} [extraFiles]
+ * @returns {string}
+ */
+export function computeTemplateVersion(srcDir = SRC_DIR, extraFiles = [DEFAULT_SOIL_PROFILES_PATH]) {
+  const hash = crypto.createHash("sha256");
+  const files = fs
+    .readdirSync(srcDir, { recursive: true })
+    .map((f) => f.split(path.sep).join("/"))
+    .filter((f) => f.endsWith(".js") && !f.startsWith("client/"))
+    .sort();
+  for (const f of [...files.map((f) => path.join(srcDir, f)), ...extraFiles]) {
+    hash.update(path.relative(srcDir, f));
+    hash.update("\0");
+    try {
+      hash.update(fs.readFileSync(f));
+    } catch {
+      hash.update("missing");
+    }
+    hash.update("\0");
+  }
+  return `src-${hash.digest("hex").slice(0, 16)}`;
+}
+
+export const DEFAULT_TEMPLATE_VERSION = computeTemplateVersion();
 
 /**
  * Compute a deterministic SHA-256 hash for a joined series record and template version.

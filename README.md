@@ -26,6 +26,8 @@ make build-sample  # Build a sample subset into dist/
 make serve         # Preview dist/ at http://localhost:8080
 ```
 
+When hosting under a subpath (e.g. `https://example.org/soil/`), build with `--base-path /soil/` so `404.html` can redirect `/soil/amador` to its series page. Point the server's 404 handler for that subpath only at `soil/404.html`.
+
 ## Documentation
 
 - [Makefile](Makefile) — Build, test, Pagefind, and local preview targets

@@ -159,6 +159,7 @@ export function parseCliArgs(argv) {
   let incremental = false;
   let cacheFile = null;
   let help = false;
+  let basePath = "/";
 
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
@@ -213,6 +214,10 @@ export function parseCliArgs(argv) {
       outDir = val;
     } else if (arg.startsWith("--out=")) {
       outDir = arg.slice("--out=".length) || DEFAULT_OUT_DIR;
+    } else if (arg === "--base-path") {
+      basePath = argv[++i] ?? "/";
+    } else if (arg.startsWith("--base-path=")) {
+      basePath = arg.slice("--base-path=".length);
     } else if (arg === "--sc") {
       scPath = argv[++i];
     } else if (arg === "--skb") {
@@ -243,6 +248,7 @@ export function parseCliArgs(argv) {
     pagefind,
     incremental,
     cacheFile,
+    basePath,
     help,
   };
 }
@@ -305,6 +311,7 @@ export async function buildSite(options = {}) {
     incremental = false,
     cacheFile = null,
     templateVersion = DEFAULT_TEMPLATE_VERSION,
+    basePath = "/",
   } = options;
 
   const { records, report } = await loadCorpus({
@@ -348,7 +355,7 @@ export async function buildSite(options = {}) {
   const stripShards = buildColorStripShards(records);
   const shardEntries = Object.entries(stripShards);
   const homeHtml = renderHomePage({ totalCount: records.length });
-  const notFoundHtml = renderNotFoundPage();
+  const notFoundHtml = renderNotFoundPage({ basePath });
   const manifestJson = buildWebManifest();
   const swStaticFiles = [
     cssPath,
@@ -547,6 +554,7 @@ async function main() {
         "  --limit <N>       Maximum number of series records to build",
         "  --out <dir>       Output directory (default: dist)",
         "  --pagefind        Run Pagefind full-text indexing on the output directory",
+        "  --base-path <p>   URL path the site is served under, for 404.html (default: /)",
         "  -h, --help        Show this help message",
       ].join("\n")
     );

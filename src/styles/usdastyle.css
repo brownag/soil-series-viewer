@@ -633,3 +633,8 @@ a.osd-series-link:hover {
   z-index: 1;
   transform: scale(3);
 }
+
+/* Keep opening bracket, chip, and notation on one line */
+.munsell-notation {
+  white-space: nowrap;
+}

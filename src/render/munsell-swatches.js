@@ -12,8 +12,10 @@ const CONT = String.raw`(?:,\s*|\s+(?:and|or|to)\s+)${NUM}\/${NUM}(?![\d/])(?!\s
 const HUED = String.raw`\b(${NUM}(?:YR|GY|BG|PB|RP|Y|R|G|B|P))\s*(${NUM}\/${NUM}(?![\d/])(?:${CONT})*)`;
 // Neutral hue only with empty or zero chroma, so PLSS "N1/2 of sec. 12" never matches.
 const NEUTRAL = String.raw`\b(N)\s?(${NUM}\/(?:0(?:\.0)?)?)(?![\d/])`;
-const NOTATION_RE = new RegExp(`${HUED}|${NEUTRAL}`, "g");
+// Optional opening bracket joins the no-wrap group: an inline-block chip otherwise adds break points.
+const NOTATION_RE = new RegExp(`([(\\[]?)(?:${HUED}|${NEUTRAL})`, "g");
 const VC_RE = new RegExp(VC, "g");
+const FIRST_VC_RE = new RegExp(`^${VC}`);
 
 function chip(hue, value, chroma) {
   const hex = munsellToHex(hue, Number(value), Number(chroma ?? 0));
@@ -23,26 +25,32 @@ function chip(hue, value, chroma) {
   return `<span class="munsell-chip" style="background-color:${hex}" title="${hue} ${value}/${chroma ?? ""}" aria-hidden="true"></span>`;
 }
 
+function nowrap(html) {
+  return `<span class="munsell-notation">${html}</span>`;
+}
+
 /**
- * Prefix every recognized Munsell notation in escaped narrative HTML with a color chip.
- * Unconvertible notations (source typos) are left untouched.
+ * Prefix every recognized Munsell notation in escaped narrative HTML with a color chip,
+ * keeping bracket, chip, and notation on one line. Unconvertible notations (source typos)
+ * are left untouched.
  *
  * @param {string} html
  * @returns {string}
  */
 export function addMunsellSwatches(html) {
-  return String(html).replace(NOTATION_RE, (whole, hHue, hVals, nHue, nVals) => {
+  return String(html).replace(NOTATION_RE, (whole, open, hHue, hVals, nHue, nVals) => {
     const hue = hHue ?? nHue;
     const vals = hVals ?? nVals;
-    const prefix = whole.slice(0, whole.length - vals.length);
-    let first = "";
-    const body = vals.replace(VC_RE, (m, v, c, offset) => {
-      if (offset === 0) {
-        first = chip(hue, v, c);
-        return m;
-      }
-      return chip(hue, v, c) + m;
+    const [firstVc, v0, c0] = vals.match(FIRST_VC_RE);
+    const firstChip = chip(hue, v0, c0);
+    if (!firstChip) {
+      return whole;
+    }
+    const hueText = whole.slice(open.length, whole.length - vals.length);
+    const rest = vals.slice(firstVc.length).replace(VC_RE, (m, v, c) => {
+      const next = chip(hue, v, c);
+      return next ? nowrap(next + m) : m;
     });
-    return first + prefix + body;
+    return nowrap(open + firstChip + hueText + firstVc) + rest;
   });
 }

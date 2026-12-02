@@ -17,8 +17,8 @@ test("addMunsellSwatches chips hued, no-space, neutral, and shared-hue notations
     munsellToHex("2.5Y", 6, 4),
     munsellToHex("2.5Y", 5, 3),
   ]);
-  assert.match(html, /\(<span class="munsell-chip"[^>]*><\/span>10YR 4\/2\)/);
-  assert.match(html, /and <span class="munsell-chip"[^>]*><\/span>5\/3/);
+  assert.match(html, /<span class="munsell-notation">\(<span class="munsell-chip"[^>]*><\/span>10YR 4\/2<\/span>\)/);
+  assert.match(html, /and <span class="munsell-notation"><span class="munsell-chip"[^>]*><\/span>5\/3<\/span>/);
 });
 
 test("addMunsellSwatches chips neutral hue with null or zero chroma", () => {
@@ -41,5 +41,5 @@ test("addMunsellSwatches ignores typos, fractions, dates, and PLSS aliquots", ()
   const text = "(910YR 4/2); cracks 1/2 inch; revised 2/2018; N1/2 of sec. 12; 10YR 4/2, 1/4 inch";
   const html = addMunsellSwatches(text);
   assert.equal(chips(html).length, 1);
-  assert.equal(html.replace(/<span[^>]*><\/span>/g, ""), text);
+  assert.equal(html.replace(/<[^>]+>/g, ""), text);
 });

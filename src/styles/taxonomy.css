@@ -226,6 +226,69 @@ body {
   color: var(--usda-text, #000000);
 }
 
+/* Subgroup family-class grouping & filtering toolbar */
+.tax-family-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  padding: 8px 10px;
+  margin-bottom: 12px;
+  background-color: var(--usda-nav-right-bg, #F2F2F2);
+  border: 1px solid var(--usda-table-border, #228623);
+  border-left: 4px solid var(--usda-table-header-bg, #248621);
+}
+
+.tax-family-control {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tax-family-control label {
+  font-weight: bold;
+  white-space: nowrap;
+  color: var(--usda-text, #000000);
+}
+
+.tax-family-control select {
+  padding: 3px 6px;
+  border: 1px solid var(--usda-table-border, #228623);
+  background-color: var(--usda-surface-bg, #ffffff);
+  color: var(--usda-text, #000000);
+  font-family: var(--usda-font-chrome, Verdana, Geneva, sans-serif);
+  font-size: var(--usda-font-chrome-size, 11px);
+}
+
+.tax-family-reset {
+  margin-left: auto;
+  padding: 4px 10px;
+  border: 1px solid var(--usda-table-border, #228623);
+  background-color: var(--usda-surface-bg, #ffffff);
+  color: var(--usda-link, #176315);
+  font-family: var(--usda-font-chrome, Verdana, Geneva, sans-serif);
+  font-size: var(--usda-font-chrome-size, 11px);
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.tax-family-reset:hover,
+.tax-family-reset:focus {
+  background-color: var(--usda-table-header-bg, #248621);
+  color: var(--usda-table-header-text, #ffffff);
+}
+
+.tax-family-group-heading {
+  margin: 14px 0 8px;
+  padding: 4px 8px;
+  background-color: var(--usda-nav-right-bg, #F2F2F2);
+  border-left: 3px solid var(--usda-table-header-bg, #248621);
+  font-family: var(--usda-font-narrative, Georgia, "Times New Roman", Times, serif);
+  font-size: 13px;
+  font-weight: bold;
+  color: var(--usda-text, #000000);
+}
+
 /* Child taxon cards grid */
 .tax-grid {
   display: grid;
@@ -533,6 +596,25 @@ body {
   .tax-series-grid {
     grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
     gap: 8px;
+  }
+
+  .tax-family-controls {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .tax-family-control {
+    justify-content: space-between;
+  }
+
+  .tax-family-control select {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .tax-family-reset {
+    margin-left: 0;
+    align-self: flex-start;
   }
 
   .glossary-toolbar {

@@ -27,6 +27,14 @@ const RANK_LABELS = {
 
 const KST_CODED_RANKS = new Set(["order", "suborder", "greatgroup", "subgroup"]);
 
+export const FAMILY_CLASS_DIMENSIONS = {
+  temp: "Temperature class",
+  ps: "Particle size",
+  min: "Mineralogy",
+  rx: "Reaction",
+  cec: "CEC activity",
+};
+
 /**
  * Escape untrusted text for safe HTML interpolation.
  *
@@ -297,6 +305,174 @@ export function renderTaxonCardHtml(child, parentHashPath = "") {
 }
 
 /**
+ * Filter family taxon nodes by selected temperature class and/or particle size.
+ *
+ * @param {Array<object>} nodes
+ * @param {{ temp?: string, ps?: string }|null|undefined} [filters={}]
+ * @returns {Array<object>}
+ */
+export function filterFamilyNodes(nodes, filters = {}) {
+  if (!Array.isArray(nodes)) {
+    return [];
+  }
+  const temp = typeof filters?.temp === "string" ? filters.temp.trim() : "";
+  const ps = typeof filters?.ps === "string" ? filters.ps.trim() : "";
+  if (!temp && !ps) {
+    return nodes.slice();
+  }
+  return nodes.filter((node) => {
+    const fc = node?.fc;
+    if (temp && fc?.temp !== temp) {
+      return false;
+    }
+    if (ps && fc?.ps !== ps) {
+      return false;
+    }
+    return true;
+  });
+}
+
+/**
+ * Group family taxon nodes by a valid family-class dimension key,
+ * sorted alphabetically with "Unspecified" last.
+ *
+ * @param {Array<object>} nodes
+ * @param {string} [groupBy=""]
+ * @returns {Array<{ label: string, nodes: Array<object> }>}
+ */
+export function groupFamilyNodes(nodes, groupBy = "") {
+  if (!Array.isArray(nodes) || nodes.length === 0) {
+    return [];
+  }
+  if (typeof groupBy !== "string" || !Object.hasOwn(FAMILY_CLASS_DIMENSIONS, groupBy)) {
+    return [{ label: "", nodes: nodes.slice() }];
+  }
+
+  const groups = new Map();
+  for (const node of nodes) {
+    const raw = node?.fc?.[groupBy];
+    const label = typeof raw === "string" && raw.trim().length > 0 ? raw.trim() : "Unspecified";
+    if (!groups.has(label)) {
+      groups.set(label, []);
+    }
+    groups.get(label).push(node);
+  }
+
+  return Array.from(groups.entries())
+    .sort(([a], [b]) => {
+      if (a === b) return 0;
+      if (a === "Unspecified") return 1;
+      if (b === "Unspecified") return -1;
+      return a.localeCompare(b);
+    })
+    .map(([label, groupNodes]) => ({ label, nodes: groupNodes }));
+}
+
+function isSubgroupWithFamilies(node, children) {
+  return (
+    node?.rank === "subgroup" &&
+    Array.isArray(children) &&
+    children.length > 1 &&
+    children.every((child) => child?.rank === "family")
+  );
+}
+
+function collectDistinctFamilyValues(nodes, key) {
+  const values = new Set();
+  for (const node of nodes) {
+    const raw = node?.fc?.[key];
+    if (typeof raw === "string" && raw.trim().length > 0) {
+      values.add(raw.trim());
+    }
+  }
+  return Array.from(values).sort((a, b) => a.localeCompare(b));
+}
+
+function renderSelectOptionsHtml(options, selectedValue, defaultLabel) {
+  const parts = [
+    `<option value=""${selectedValue === "" ? " selected" : ""}>${escapeHtml(defaultLabel)}</option>`,
+  ];
+  for (const { value, label } of options) {
+    const selectedAttr = value === selectedValue ? " selected" : "";
+    parts.push(`<option value="${escapeHtml(value)}"${selectedAttr}>${escapeHtml(label)}</option>`);
+  }
+  return parts.join("");
+}
+
+function renderFamilyControlsHtml(families, familyView) {
+  const groupOptions = Object.entries(FAMILY_CLASS_DIMENSIONS).map(([value, label]) => ({
+    value,
+    label,
+  }));
+  const tempOptions = collectDistinctFamilyValues(families, "temp").map((v) => ({
+    value: v,
+    label: v,
+  }));
+  const psOptions = collectDistinctFamilyValues(families, "ps").map((v) => ({
+    value: v,
+    label: v,
+  }));
+
+  const hasActive = Boolean(familyView.groupBy || familyView.temp || familyView.ps);
+  const resetHtml = hasActive
+    ? `  <button type="button" class="tax-family-reset" id="tax-family-reset">Reset</button>`
+    : "";
+
+  return [
+    `<div class="tax-family-controls" role="region" aria-label="Family class controls">`,
+    `  <div class="tax-family-control">`,
+    `    <label for="tax-family-group">Group by</label>`,
+    `    <select id="tax-family-group">${renderSelectOptionsHtml(groupOptions, familyView.groupBy, "None")}</select>`,
+    `  </div>`,
+    `  <div class="tax-family-control">`,
+    `    <label for="tax-family-temp">Temperature</label>`,
+    `    <select id="tax-family-temp">${renderSelectOptionsHtml(tempOptions, familyView.temp, "All")}</select>`,
+    `  </div>`,
+    `  <div class="tax-family-control">`,
+    `    <label for="tax-family-ps">Particle size</label>`,
+    `    <select id="tax-family-ps">${renderSelectOptionsHtml(psOptions, familyView.ps, "All")}</select>`,
+    `  </div>`,
+    resetHtml,
+    `</div>`,
+  ]
+    .filter(Boolean)
+    .join("\n");
+}
+
+function renderSubgroupFamiliesHtml(families, parentHashPath, familyView) {
+  const filtered = filterFamilyNodes(families, familyView);
+  const headingCount =
+    filtered.length < families.length
+      ? `${filtered.length.toLocaleString("en-US")} of ${families.length.toLocaleString("en-US")}`
+      : families.length.toLocaleString("en-US");
+  const headingHtml = `<h2 class="tax-section-heading">${escapeHtml(`Subordinate Taxa (${headingCount})`)}</h2>`;
+  const controlsHtml = renderFamilyControlsHtml(families, familyView);
+
+  let bodyHtml = "";
+  if (filtered.length === 0) {
+    bodyHtml = `<div class="tax-empty">No families match the current filters.</div>`;
+  } else if (Object.hasOwn(FAMILY_CLASS_DIMENSIONS, familyView.groupBy)) {
+    const groups = groupFamilyNodes(filtered, familyView.groupBy);
+    bodyHtml = groups
+      .map(({ label, nodes }) => {
+        const cardsHtml = nodes.map((child) => renderTaxonCardHtml(child, parentHashPath)).join("\n");
+        return [
+          `<h3 class="tax-family-group-heading">${escapeHtml(label)} (${nodes.length.toLocaleString("en-US")})</h3>`,
+          `<div class="tax-grid">`,
+          cardsHtml,
+          `</div>`,
+        ].join("\n");
+      })
+      .join("\n");
+  } else {
+    const cardsHtml = filtered.map((child) => renderTaxonCardHtml(child, parentHashPath)).join("\n");
+    bodyHtml = `<div class="tax-grid">\n${cardsHtml}\n</div>`;
+  }
+
+  return `${headingHtml}\n${controlsHtml}\n${bodyHtml}`;
+}
+
+/**
  * Render a member series card `<a class="tax-series-card" href="../OSD_Docs/${l}/${encodedKey}.html">`
  * with a compact 32x84 SVG color strip, series name, and optional status badge.
  *
@@ -486,7 +662,47 @@ export async function initTaxonomyApp(options = {}) {
     tree: { totalSeries: 0, classifiedSeries: 0, orders: [] },
     criteria: {},
     renderEpoch: 0,
+    familyView: {
+      subgroupHash: "",
+      groupBy: "",
+      temp: "",
+      ps: "",
+    },
   };
+
+  function wireFamilyControls() {
+    if (!childrenEl) {
+      return;
+    }
+    const getControl = (id) =>
+      typeof childrenEl.querySelector === "function"
+        ? childrenEl.querySelector(`#${id}`)
+        : doc.getElementById(id);
+
+    for (const [id, field] of [
+      ["tax-family-group", "groupBy"],
+      ["tax-family-temp", "temp"],
+      ["tax-family-ps", "ps"],
+    ]) {
+      const selectEl = getControl(id);
+      if (selectEl && typeof selectEl.addEventListener === "function") {
+        selectEl.addEventListener("change", () => {
+          state.familyView[field] = typeof selectEl.value === "string" ? selectEl.value : "";
+          renderRoute();
+        });
+      }
+    }
+
+    const resetEl = getControl("tax-family-reset");
+    if (resetEl && typeof resetEl.addEventListener === "function") {
+      resetEl.addEventListener("click", () => {
+        state.familyView.groupBy = "";
+        state.familyView.temp = "";
+        state.familyView.ps = "";
+        renderRoute();
+      });
+    }
+  }
 
   function hydrateSeriesStrips(seriesList, epoch) {
     if (!seriesEl || !Array.isArray(seriesList) || seriesList.length === 0) {
@@ -549,6 +765,14 @@ export async function initTaxonomyApp(options = {}) {
     const epoch = state.renderEpoch;
     const rawHash = win?.location?.hash ?? "";
     const cleanedHash = normalizeHashPath(rawHash);
+    if (state.familyView.subgroupHash !== cleanedHash) {
+      state.familyView = {
+        subgroupHash: cleanedHash,
+        groupBy: "",
+        temp: "",
+        ps: "",
+      };
+    }
     const resolved = resolveTaxonPath(state.tree, cleanedHash);
     const isUnknownPath = cleanedHash.length > 0 && resolved.node === null;
 
@@ -590,14 +814,24 @@ export async function initTaxonomyApp(options = {}) {
         const parentHashPath = resolved.node
           ? resolved.trail.map((t) => t.slug).join("/")
           : "";
-        const headingText = resolved.node
-          ? `Subordinate Taxa (${resolved.children.length.toLocaleString("en-US")})`
-          : `Soil Orders (${resolved.children.length.toLocaleString("en-US")})`;
-        const cardsHtml = resolved.children
-          .map((child) => renderTaxonCardHtml(child, parentHashPath))
-          .join("\n");
-        childrenEl.innerHTML = `<h2 class="tax-section-heading">${escapeHtml(headingText)}</h2>\n<div class="tax-grid">\n${cardsHtml}\n</div>`;
-        childrenEl.hidden = false;
+        if (isSubgroupWithFamilies(resolved.node, resolved.children)) {
+          childrenEl.innerHTML = renderSubgroupFamiliesHtml(
+            resolved.children,
+            parentHashPath,
+            state.familyView
+          );
+          childrenEl.hidden = false;
+          wireFamilyControls();
+        } else {
+          const headingText = resolved.node
+            ? `Subordinate Taxa (${resolved.children.length.toLocaleString("en-US")})`
+            : `Soil Orders (${resolved.children.length.toLocaleString("en-US")})`;
+          const cardsHtml = resolved.children
+            .map((child) => renderTaxonCardHtml(child, parentHashPath))
+            .join("\n");
+          childrenEl.innerHTML = `<h2 class="tax-section-heading">${escapeHtml(headingText)}</h2>\n<div class="tax-grid">\n${cardsHtml}\n</div>`;
+          childrenEl.hidden = false;
+        }
       } else {
         childrenEl.innerHTML = "";
         childrenEl.hidden = true;

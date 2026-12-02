@@ -6,6 +6,9 @@ import { fileURLToPath } from "node:url";
 
 import { renderTaxonomyPage } from "../src/render/taxonomy-page.js";
 import {
+  FAMILY_CLASS_DIMENSIONS,
+  filterFamilyNodes,
+  groupFamilyNodes,
   initTaxonomyApp,
   renderCriteriaHtml,
   renderMemberSeriesCardHtml,
@@ -121,6 +124,10 @@ test("src/styles/taxonomy.css exists, is non-empty, has balanced braces, and def
     ".tax-card-code--obsolete",
     ".tax-series-grid",
     ".tax-series-card",
+    ".tax-family-controls",
+    ".tax-family-control",
+    ".tax-family-reset",
+    ".tax-family-group-heading",
     ".glossary-controls",
     ".glossary-list",
     ".glossary-card",
@@ -540,5 +547,261 @@ test("initTaxonomyApp renders KST criteria box when kst-criteria.json is present
   assert.equal(elements.get("tax-criteria").hidden, false);
   assert.ok(elements.get("tax-criteria").innerHTML.includes("Chapter 4, p. 70 — Key to Soil Orders"));
   assert.ok(elements.get("tax-criteria").innerHTML.includes("J. Other soils that have an argillic horizon."));
+  controller.destroy();
+});
+
+test("FAMILY_CLASS_DIMENSIONS and filterFamilyNodes filter by temp and/or ps", () => {
+  assert.deepEqual(FAMILY_CLASS_DIMENSIONS, {
+    temp: "Temperature class",
+    ps: "Particle size",
+    min: "Mineralogy",
+    rx: "Reaction",
+    cec: "CEC activity",
+  });
+
+  const families = [
+    { slug: "f1", rank: "family", fc: { temp: "mesic", ps: "fine" } },
+    { slug: "f2", rank: "family", fc: { temp: "mesic", ps: "coarse-loamy" } },
+    { slug: "f3", rank: "family", fc: { temp: "frigid", ps: "fine" } },
+    { slug: "f4", rank: "family" },
+  ];
+
+  assert.deepEqual(filterFamilyNodes(null), []);
+  assert.equal(filterFamilyNodes(families).length, 4);
+  assert.deepEqual(
+    filterFamilyNodes(families, { temp: "mesic" }).map((n) => n.slug),
+    ["f1", "f2"]
+  );
+  assert.deepEqual(
+    filterFamilyNodes(families, { ps: "fine" }).map((n) => n.slug),
+    ["f1", "f3"]
+  );
+  assert.deepEqual(
+    filterFamilyNodes(families, { temp: "mesic", ps: "fine" }).map((n) => n.slug),
+    ["f1"]
+  );
+});
+
+test("groupFamilyNodes groups by valid dimension alphabetically with Unspecified last", () => {
+  const families = [
+    { slug: "f1", rank: "family", fc: { temp: "mesic", min: "mixed" } },
+    { slug: "f2", rank: "family", fc: { temp: "frigid", min: "smectitic" } },
+    { slug: "f3", rank: "family", fc: { temp: "mesic" } },
+    { slug: "f4", rank: "family" },
+  ];
+
+  assert.deepEqual(groupFamilyNodes([], "temp"), []);
+  assert.deepEqual(groupFamilyNodes(families, ""), [{ label: "", nodes: families }]);
+  assert.deepEqual(groupFamilyNodes(families, "unknown"), [{ label: "", nodes: families }]);
+
+  const byTemp = groupFamilyNodes(families, "temp");
+  assert.deepEqual(
+    byTemp.map((g) => ({ label: g.label, slugs: g.nodes.map((n) => n.slug) })),
+    [
+      { label: "frigid", slugs: ["f2"] },
+      { label: "mesic", slugs: ["f1", "f3"] },
+      { label: "Unspecified", slugs: ["f4"] },
+    ]
+  );
+
+  const byMin = groupFamilyNodes(families, "min");
+  assert.deepEqual(
+    byMin.map((g) => g.label),
+    ["mixed", "smectitic", "Unspecified"]
+  );
+});
+
+test("initTaxonomyApp renders subgroup family controls, handles grouping/filtering/reset, and omits controls for single-family subgroup", async () => {
+  const multiFamilyTree = {
+    totalSeries: 6,
+    classifiedSeries: 6,
+    orders: [
+      {
+        name: "Alfisols",
+        slug: "alfisols",
+        rank: "order",
+        code: "J",
+        count: 6,
+        children: [
+          {
+            name: "Xeralfs",
+            slug: "xeralfs",
+            rank: "suborder",
+            code: "JD",
+            count: 6,
+            children: [
+              {
+                name: "Haploxeralfs",
+                slug: "haploxeralfs",
+                rank: "greatgroup",
+                code: "JDF",
+                count: 6,
+                children: [
+                  {
+                    name: "Typic Haploxeralfs",
+                    slug: "typic-haploxeralfs",
+                    rank: "subgroup",
+                    code: "JDFF",
+                    count: 5,
+                    children: [
+                      {
+                        name: "Fine, smectitic, mesic Typic Haploxeralfs",
+                        slug: "fine-smectitic-mesic",
+                        rank: "family",
+                        code: null,
+                        count: 2,
+                        fc: { temp: "mesic", ps: "fine", min: "smectitic" },
+                      },
+                      {
+                        name: "Coarse-loamy, mixed, thermic Typic Haploxeralfs",
+                        slug: "coarse-loamy-mixed-thermic",
+                        rank: "family",
+                        code: null,
+                        count: 1,
+                        fc: { temp: "thermic", ps: "coarse-loamy", min: "mixed" },
+                      },
+                      {
+                        name: "Fine-loamy, mixed, mesic Typic Haploxeralfs",
+                        slug: "fine-loamy-mixed-mesic",
+                        rank: "family",
+                        code: null,
+                        count: 1,
+                        fc: { temp: "mesic", ps: "fine-loamy", min: "mixed" },
+                      },
+                      {
+                        name: "Unparsed Family Typic Haploxeralfs",
+                        slug: "unparsed-family",
+                        rank: "family",
+                        code: null,
+                        count: 1,
+                      },
+                    ],
+                  },
+                  {
+                    name: "Ultic Haploxeralfs",
+                    slug: "ultic-haploxeralfs",
+                    rank: "subgroup",
+                    code: "JDFG",
+                    count: 1,
+                    children: [
+                      {
+                        name: "Fine, mixed, mesic Ultic Haploxeralfs",
+                        slug: "fine-mixed-mesic-ultic",
+                        rank: "family",
+                        code: null,
+                        count: 1,
+                        fc: { temp: "mesic", ps: "fine" },
+                      },
+                    ],
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  };
+
+  const controlMocks = new Map();
+  const childrenListeners = new Map();
+  const baseDom = createMockTaxonomyDom();
+  const childrenEl = baseDom.elements.get("tax-children");
+  childrenEl.querySelector = (selector) => {
+    const id = selector.startsWith("#") ? selector.slice(1) : selector;
+    if (!childrenEl.innerHTML.includes(`id="${id}"`)) {
+      return null;
+    }
+    let ctrl = controlMocks.get(id);
+    if (!ctrl) {
+      ctrl = {
+        id,
+        value: "",
+        addEventListener(type, fn) {
+          childrenListeners.set(`${id}:${type}`, fn);
+        },
+      };
+      controlMocks.set(id, ctrl);
+    }
+    return ctrl;
+  };
+
+  const hashListeners = [];
+  const mockWin = {
+    location: { hash: "#alfisols/xeralfs/haploxeralfs/typic-haploxeralfs" },
+    addEventListener(type, fn) {
+      if (type === "hashchange") hashListeners.push(fn);
+    },
+    removeEventListener() {},
+  };
+
+  const controller = await initTaxonomyApp({
+    document: baseDom.document,
+    window: mockWin,
+    fetch: async (url) => {
+      if (url === "../data/taxonomy-tree.json") {
+        return { ok: true, async json() { return multiFamilyTree; } };
+      }
+      return { ok: false, status: 404 };
+    },
+  });
+
+  assert.ok(controller);
+  // Initial subgroup toolbar rendered above .tax-grid
+  const initialHtml = childrenEl.innerHTML;
+  assert.ok(initialHtml.includes('class="tax-family-controls"'));
+  assert.ok(initialHtml.indexOf("tax-family-controls") < initialHtml.indexOf('class="tax-grid"'));
+  assert.ok(initialHtml.includes('id="tax-family-group"'));
+  assert.ok(initialHtml.includes("Temperature class"));
+  assert.ok(initialHtml.includes("Particle size"));
+  assert.ok(initialHtml.includes("Mineralogy"));
+  assert.ok(initialHtml.includes("Reaction"));
+  assert.ok(initialHtml.includes("CEC activity"));
+  assert.ok(initialHtml.includes('<option value="mesic">mesic</option>'));
+  assert.ok(initialHtml.includes('<option value="thermic">thermic</option>'));
+  assert.ok(initialHtml.includes('<option value="coarse-loamy">coarse-loamy</option>'));
+  assert.ok(!initialHtml.includes('id="tax-family-reset"'));
+
+  // Group by temperature
+  controlMocks.get("tax-family-group").value = "temp";
+  childrenListeners.get("tax-family-group:change")();
+
+  const groupedHtml = childrenEl.innerHTML;
+  assert.ok(groupedHtml.includes('id="tax-family-reset"'));
+  assert.ok(groupedHtml.includes('<h3 class="tax-family-group-heading">mesic (2)</h3>'));
+  assert.ok(groupedHtml.includes('<h3 class="tax-family-group-heading">thermic (1)</h3>'));
+  assert.ok(groupedHtml.includes('<h3 class="tax-family-group-heading">Unspecified (1)</h3>'));
+  assert.ok(groupedHtml.indexOf("mesic (2)") < groupedHtml.indexOf("thermic (1)"));
+  assert.ok(groupedHtml.indexOf("thermic (1)") < groupedHtml.indexOf("Unspecified (1)"));
+
+  // Filter by temperature=mesic and particle size=fine-loamy
+  controlMocks.get("tax-family-temp").value = "mesic";
+  childrenListeners.get("tax-family-temp:change")();
+  controlMocks.get("tax-family-ps").value = "fine-loamy";
+  childrenListeners.get("tax-family-ps:change")();
+
+  const filteredHtml = childrenEl.innerHTML;
+  assert.ok(filteredHtml.includes("Subordinate Taxa (1 of 4)"));
+  assert.ok(filteredHtml.includes("Fine-loamy, mixed, mesic Typic Haploxeralfs"));
+  assert.ok(!filteredHtml.includes("Fine, smectitic, mesic Typic Haploxeralfs"));
+
+  // Filter yielding zero results
+  controlMocks.get("tax-family-temp").value = "thermic";
+  childrenListeners.get("tax-family-temp:change")();
+  assert.ok(childrenEl.innerHTML.includes("No families match the current filters."));
+
+  // Reset restores all 4 families without grouping
+  childrenListeners.get("tax-family-reset:click")();
+  const resetHtml = childrenEl.innerHTML;
+  assert.ok(resetHtml.includes("Subordinate Taxa (4)"));
+  assert.ok(!resetHtml.includes("tax-family-group-heading"));
+  assert.ok(!resetHtml.includes('id="tax-family-reset"'));
+
+  // Single-family subgroup omits family controls
+  mockWin.location.hash = "#alfisols/xeralfs/haploxeralfs/ultic-haploxeralfs";
+  hashListeners.forEach((fn) => fn());
+  assert.ok(!childrenEl.innerHTML.includes("tax-family-controls"));
+  assert.ok(childrenEl.innerHTML.includes("Fine, mixed, mesic Ultic Haploxeralfs"));
+
   controller.destroy();
 });

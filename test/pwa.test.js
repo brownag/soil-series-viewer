@@ -15,7 +15,7 @@ test("DEFAULT_STATIC_PATHS and DEFAULT_DYNAMIC_PATHS include expected assets", (
   assert.ok(DEFAULT_STATIC_PATHS.includes(""));
   assert.ok(DEFAULT_STATIC_PATHS.includes("index.html"));
   assert.ok(DEFAULT_STATIC_PATHS.includes("manifest.json"));
-  assert.ok(DEFAULT_STATIC_PATHS.includes("styles/usdastyle.css"));
+  assert.ok(DEFAULT_STATIC_PATHS.includes("usdastyle.css"));
   assert.ok(DEFAULT_STATIC_PATHS.includes("client/fulltext-search.js"));
   assert.ok(DEFAULT_STATIC_PATHS.includes("client/profile-interactive.js"));
   assert.ok(DEFAULT_STATIC_PATHS.includes("taxonomy/index.html"));
@@ -118,6 +118,10 @@ test("renderSwRegisterScript renders valid registration script at ./, ../, and .
     assert.ok(html.includes("'serviceWorker' in navigator"));
     assert.ok(html.includes("window.addEventListener('load'"));
     assert.ok(html.includes(`${prefix}sw.js`));
+    // Update banner only on controller *change*, not first install.
+    assert.ok(html.includes("'controllerchange'"));
+    assert.ok(html.includes("if (!hadController"));
+    assert.ok(html.includes("location.reload()"));
 
     const scriptBody = html.replace(/^<script>\n?/, "").replace(/\n?<\/script>$/, "");
     assert.doesNotThrow(() => new Function(scriptBody));

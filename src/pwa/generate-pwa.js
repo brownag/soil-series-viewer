@@ -7,9 +7,9 @@ export const DEFAULT_STATIC_PATHS = Object.freeze([
   "",
   "index.html",
   "manifest.json",
-  "styles/usdastyle.css",
-  "styles/home.css",
-  "styles/taxonomy.css",
+  "usdastyle.css",
+  "home.css",
+  "taxonomy.css",
   "client/home-app.js",
   "client/search-engine.js",
   "client/strip-svg.js",
@@ -237,7 +237,8 @@ export function renderPwaHeadTags(prefix = "./") {
 }
 
 /**
- * Render an inline `<script>` registering `sw.js` on `window` `load`.
+ * Render an inline `<script>` registering `sw.js` on `window` `load`, and showing
+ * a "Reload" banner when an updated service worker takes control of the page.
  *
  * @param {string} [prefix="./"]
  * @returns {string}
@@ -250,6 +251,23 @@ export function renderSwRegisterScript(prefix = "./") {
   return [
     `<script>`,
     `  if ('serviceWorker' in navigator) {`,
+    `    var hadController = !!navigator.serviceWorker.controller;`,
+    `    navigator.serviceWorker.addEventListener('controllerchange', function () {`,
+    `      if (!hadController || document.getElementById('sw-update-banner')) return;`,
+    `      var bar = document.createElement('div');`,
+    `      bar.id = 'sw-update-banner';`,
+    `      bar.className = 'no-print';`,
+    `      bar.setAttribute('role', 'status');`,
+    `      bar.style.cssText = 'position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:1000;padding:8px 12px;background:#1a472a;color:#fff;font:14px Arial,sans-serif;border-radius:4px;box-shadow:0 2px 8px rgba(0,0,0,.3)';`,
+    `      bar.textContent = 'A new version of this site is available. ';`,
+    `      var btn = document.createElement('button');`,
+    `      btn.type = 'button';`,
+    `      btn.textContent = 'Reload';`,
+    `      btn.style.cssText = 'margin-left:8px;font:inherit;cursor:pointer';`,
+    `      btn.addEventListener('click', function () { location.reload(); });`,
+    `      bar.appendChild(btn);`,
+    `      document.body.appendChild(bar);`,
+    `    });`,
     `    window.addEventListener('load', function () {`,
     `      navigator.serviceWorker.register(${swHrefLiteral}).catch(function () {});`,
     `    });`,

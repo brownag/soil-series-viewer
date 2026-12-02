@@ -36,6 +36,11 @@ Source State: `planning/STATE_8.md` (Orchestrations 1–8 complete)
 
 ## Circled Goal (Active)
 
+- **[G56]** *(Orthogonal — live-site harm)* The viewer publishes series pages only for series with an SC (`SCDB.csv`) entry; SKB-only keys are logged at build time instead of rendered (`src/loader/index.js` key set built from `scMap`, SKB as enrichment).
+  - Why now: The SC/SKB key union publishes 46 series deleted from SC, including ones deleted for offensive names (their pages returned 200 on the live site, verified 2026-12-02). Makes G61 unnecessary for the viewer.
+  - Exit criteria: `make test` passes a loader test asserting SKB-only keys are excluded and reported; after deploy, the deleted series' pages return 404 and the build log lists remaining SKB-only keys (reviewed for legitimate oddball exceptions).
+  - First action: Pull `../OSDRegistry` and `../SoilKnowledgeBase` (G57), then count SKB-only keys against current SC before switching the key set.
+
 - **[G35]** Same-origin multi-app URL & deep-link contract (`docs/cross-site-urls.md`) is documented for hosting on `openssurgo.org` as `/` (`soillite`), `/OSD` (`soil-series-viewer`), and `/DST` (`DST`) — with configurable base paths for standalone/GitHub Pages deploys, subpath-safe `sw.js`/`manifest.json` scopes, and `G15` canonical series/taxon URLs (`OSD_Docs/<L>/<NAME>.html` compat + punctuation/casing redirects).
   - Why now: Locking the unified `openssurgo.org` (`/`, `/OSD`, `/DST`) URL & subpath contract eliminates CORS friction for `/api/series/{name}` and immediately unblocks parallel work on `DST` (`G36`), `soillite` (`G37`), outbound/inbound cross-links (`G26`, `G38`, `G40`), live SSURGO series embeds (`G39`), and shared navigation (`G41`).
   - Exit criteria: `docs/cross-site-urls.md` defines canonical `/`, `/OSD`, `/DST` paths, query params, encoding/casing rules, and PWA subpath scopes; `make test` passes canonical slug/redirect tests in `soil-series-viewer`.
@@ -74,12 +79,22 @@ Source State: `planning/STATE_8.md` (Orchestrations 1–8 complete)
 - **[G34]** CI workflows (`.github/workflows/{test,build-and-deploy}.yml`) and `src/lib/soil-profiles.js` pin or verify the minimum `SoilProfiles.js` ref/version (`>= 0.4.0`) so upstream changes cannot silently drift or break builds.
   - Depends on: None (enables safe CI rollout of G33 once `SoilProfiles.js 0.4.0` is merged/tagged).
 
+- **[G57]** Local `../OSDRegistry` / `../SoilKnowledgeBase` clones match upstream (local `SCDB.csv` was 2025-09-15; upstream refreshed 2026-11-30), and the build records each source's snapshot date in `data/qa-report.json` and the site footer.
+  - Depends on: None (first action of G56; unblocks G58, G59 measurements on current data).
+- **[G58]** `data/qa-report.json` (`src/qa/detect.js`) flags Established series with null SC `mlraoffice`, attaching the office named in the OSD "SSRO responsible" line as evidence (279 such series in NASIS on 2026-12-02: 164 AK, 178 established 2024–2026).
+  - Depends on: G57
+- **[G59]** When SC `mlraoffice` is null, the Regional Office facet falls back to the OSD SSRO line, labeled as derived (e.g. "Southwest (from OSD)"), never overriding a non-null SC value.
+  - Depends on: G58 (evidence list); requires an explicit data-policy exception for display-side derivation.
+
 ## Independent Backlog
 
 - **[G55]** Multi-valued spatial & family facets: support all states and MLRAs where a series is used (beyond type-location `areasymbol` only) as well as multi-valued mineralogy and "taxonomic family other" criteria, sourced from SCDB child-table snapshots and/or OSD header first-line state parsing.
   - Depends on: G30 (complete); evaluate SCDB child-table snapshot availability vs. OSD header parsing.
 - **[G15]** Hosting and URL scheme serves canonical slugs with URL rewriting for `OSD_Docs/<L>/<NAME>.html` compatibility and redirects for punctuation/casing edge cases.
   - Depends on: G2 (complete)
+
+- **[G60]** `../OSDRegistry` weekly refresh (`refresh_registry()`) removes `OSD/*.txt` for series absent from `SC/SCDB.csv`, and `DELETED.md` lists each removed name with its last commit (git history remains the archive).
+  - Depends on: None (separate repo; viewer protection comes from G56).
 
 ## Deferred
 
@@ -109,3 +124,13 @@ Source State: `planning/STATE_8.md` (Orchestrations 1–8 complete)
 - **[G17]** Upstream SKB fixes (rupture/structure regex, preserve blank lines, unnest `HORIZONS`) as PRs.
   - Status: Pruned (partially addressed upstream: initial SKB update fixed regex patterns for rupture resistance, cementation, and structure qualifiers)
   - Reason: §0 decision uses SKB output as is; remaining known defects are documented in `docs/research/skb-issues.md` and handled on the display side (G1, G16).
+
+- **[G62]** NASIS SC Update tool writes `soilseries.mlraoffice` for established series (region shows assigned in the tool, e.g. Southwest, but the column is blank).
+  - Status: Blocked / External Watch
+  - Reason: NASIS-side defect; report with the 279-series list (from G58) and one Southwest example. Viewer impact is mitigated by G58/G59.
+- **[G61]** `../SoilKnowledgeBase` drops JSON for series deleted from SC.
+  - Status: Blocked / External Watch
+  - Reason: Upstream repo; G56 makes it unnecessary for the viewer.
+- **[G63]** "Special Projects" appears as a Regional Office facet value.
+  - Status: Pruned
+  - Reason: NASIS `get_soilseries_from_NASISWebReport` returns 0 series with `mlraoffice` code 14 (verified 2026-12-02); SP series are coded to other regions or null. OSDRegistry's osdquery region ID 44372 only drives the OSD `.txt` download.

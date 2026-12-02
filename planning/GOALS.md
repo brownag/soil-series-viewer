@@ -1,7 +1,7 @@
 # Project Goals (`planning/GOALS.md`)
 
 Last Updated: 2026-12-02
-Source State: `planning/STATE_6.md` (Orchestrations 1–6 complete)
+Source State: `planning/STATE_8.md` (Orchestrations 1–8 complete)
 
 ## Completed Goals
 
@@ -29,6 +29,10 @@ Source State: `planning/STATE_6.md` (Orchestrations 1–6 complete)
 - **[G32]** Configurable gallery batch size (`#home-batch-size`), `IntersectionObserver` auto-load, and RFC 4180 CSV export (`#home-export-btn`) — completed (`e3a3079`, `3f00078`)
 - **[G42]** OSD narrative Munsell notations (e.g. `(10YR 4/2)`) render inline color chips via `munsellToHex()` (`src/render/munsell-swatches.js`), sized to cap height, enlarged on hover, and kept on one line with their bracket and notation — completed on `feat/ui-enhancements3` (`a259024`, `dbb4723`, `5342680`); `test/munsell-swatches.test.js` passes.
 - **[G43]** Series pages export the profile sketch and the pinned comparison set (shared depth scale) as SVG or 2x PNG in light or dark theme (`src/client/profile-export.js`, `renderExportToolbar()` in `src/render/series-page.js`); dark theme swaps the SoilProfiles.js chrome palette without touching horizon fills; `test/profile-export.test.js` passes and all 8 format/theme/target downloads verified in headless Chrome — completed on `feat/ui-enhancements4`.
+- **[G44]**–**[G48]** UI Review Round 5 fixes: green link palette (`#176315`/`#2d4f4a`) with classic blue narrative links & bold nav links, `13px` taxonomy breadcrumbs, competing-series thumbnail name wrapping fix, unified side-by-side home search toolbar + mobile gap fix, glossary `.tax-*` header/toolbar alignment & consistent nav labels, empty strip shards for unplottable letters (`C.json`), and `Makefile` quoting — completed on `feat/ui-enhancements5` (`fbd9481`..`e711c98`).
+- **[G50]** 200 cm (`top + 25` if `>= 200`) bottom-depth splice for bottommost `Cr`/`R`/`Cd` contact horizons across profile sketches, color strips, and interactive tooltips (`src/qa/` untouched) — completed in Orchestration 8 on `feat/ui-enhancements6` (`1c12291`).
+- **[G52]** KST/DST-aligned taxonomy criteria box styling (stray bullets removed, emphasized leading taxon codes, consistent trailing taxon name + page number styling) — completed in Orchestration 8 on `feat/ui-enhancements6` (`48c251a`).
+- **[G53]** Taxonomy tree nodes sorted by KST 2022 taxon code (keying order, `Typic` last) with `OBSOLETE` badge for uncoded order–subgroup taxa and `Unclassified` strictly last — completed in Orchestration 8 on `feat/ui-enhancements6` (`0bdb92e`, `48c251a`).
 
 ## Circled Goal (Active)
 
@@ -42,21 +46,16 @@ Source State: `planning/STATE_6.md` (Orchestrations 1–6 complete)
   - Exit criteria: `node --test test/profile-sketch.test.js` passes against `SoilProfiles.js 0.4.0` with no manual `depthAnnotations` workaround in `src/render/profile-sketch.js`.
   - First action: Plan and execute Orchestration 7 covering G33, G34, G18 closure, and G15.
 
-- **[G44]** *(Orthogonal — UI Round 5, `feat/ui-enhancements5`)* Site-wide green link palette (`--usda-link: #176315`, `--usda-link-visited: #2d4f4a`, >= 6.6:1 contrast on `#ffffff` and `#F2F2F2`) with dedicated `.osd-narrative a` styling using the same green color, and `13px` taxonomy breadcrumbs / `15px` taxon card names (`TODO_20261202-1.md` R2 + R3).
-  - Why now: Low-complexity CSS/template polish that resolves the blue-on-green clash and tiny 11px taxonomy labels across every page; establishes the shared link/typography baseline for the rest of UI Round 5 (`G45`–`G48`).
-  - Exit criteria: `make test` passes; headless Chrome screenshots of `PUAULU.html` and `taxonomy/index.html` at 1280×800 and 390×844 confirm >= 6.6:1 contrast, distinct narrative link styling, and 1–2 line breadcrumbs.
-  - First action: Compile a focused Phase 2 execution plan for `G44`–`G48` on `feat/ui-enhancements5` (one Conventional Commit per finding).
+- **[G54]** *(Orthogonal — `feat/ui-enhancements7`)* Subgroup views with many families (e.g., `Typic Haploxerolls`, 32 families) provide optional family-class grouping/filtering (particle size, temperature class, mineralogy, reaction, CEC activity) to organize large family lists.
+  - Why now: Immediately makes high-cardinality subgroups browsable in the Taxonomy Explorer without scrolling 30+ unsorted family cards.
+  - Exit criteria: `taxonomy-tree.json` carries family-class metadata (or client parses it cleanly), subgroup view offers group/filter controls, and `make test` passes.
+  - First action: Plan `G54` + `G49` via `plan-wave` (`EXECUTION_PLAN_9.md`) on `feat/ui-enhancements7`.
+- **[G49]** *(Orthogonal — `feat/ui-enhancements7`)* Series pages offer a standalone profile HTML export (`.html`) alongside Raw OSD (`.txt`) and Parsed JSON (`.json`), exporting clean, self-contained profile HTML.
+  - Why now: Completes the series-page download triad (`.txt`, `.json`, `.html`) cleanly on `feat/ui-enhancements7` in parallel with `G54` (disjoint files).
+  - Exit criteria: Series pages provide a working standalone `.html` export with inlined minimal CSS/SVG and unit test coverage; `make test` passes.
+  - First action: Lock client-side Blob download vs. build-time `.html` file in `plan-wave` (`EXECUTION_PLAN_9.md`).
 
 ## Sequenced Goals (Dependency DAG)
-
-- **[G45]** Competing-series thumbnail names render in normal-weight `9.5px` inside `84px` cards with `word-break: normal` and `title` fallback so long/multi-word names never split mid-word (`TODO_20261202-1.md` R1).
-  - Depends on: G44
-- **[G46]** Home-page search toolbar places Series Name and Full-Text inputs side by side (usable simultaneously) with unified `.home-search-hint` (`11px`, `#444444`) and fixes the mobile 360px blank gap (`TODO_20261202-1.md` R4 Option A + B1 + C2).
-  - Depends on: G44
-- **[G47]** `glossary/index.html` uses `.tax-*` header/nav classes and matching toolbar styling, and nav link labels (`All Series`, `Taxonomy`, `Glossary`) are consistent across Home, Taxonomy, Glossary, and Series pages (`TODO_20261202-1.md` B3 + C1).
-  - Depends on: G44
-- **[G48]** Home gallery skips fetching missing `/data/strips/<L>.json` shards for series with no plottable horizons (eliminating the `C.json` 404), and `Makefile` quotes `$(SERIES)`/`$(OUT)` so apostrophe keys like `O'NEILL` build cleanly (`TODO_20261202-1.md` B2 + C3).
-  - Depends on: None (orthogonal to G44; batched with UI Round 5)
 
 - **[G36]** `../DST` (`humus.rocks/DST`) parses `?taxon=<code>` (and taxon name fallback) on load to preselect/key out the taxon in `index.html`.
   - Depends on: G35
@@ -77,16 +76,6 @@ Source State: `planning/STATE_6.md` (Orchestrations 1–6 complete)
 
 ## Independent Backlog
 
-- **[G49]** Series pages offer a standalone profile HTML export (`.html`) alongside Raw OSD (`.txt`) and Parsed JSON (`.json`), exporting clean, self-contained profile HTML (target: next branch after UI Round 5).
-  - Depends on: G2 (complete)
-- **[G50]** Profile sketch renderer splices a standard `200 cm` bottom depth for bottommost `Cr`/`R`/`Cd` (paralithic, lithic, densic) contact horizons that record a top depth but no bottom depth, with unit tests and display-side QA note consistency (target: next branch after UI Round 5).
-  - Depends on: G4 (complete)
-- **[G52]** KST 2022 criteria box in the Taxonomy Explorer (`taxonomy/index.html`, `src/client/taxonomy-app.js`, `src/styles/taxonomy.css`) removes stray left-edge bullet points and adopts KST/DST styling: clean criteria hierarchy, emphasized taxon codes (e.g. **`FEE.`** in `FEE. Other Usterts.`), and consistent styling for trailing taxon names and page references (order through great group).
-  - Depends on: G10 (complete)
-- **[G53]** Taxonomy tree nodes sort by KST 2022 taxon code (keying order, e.g. `Typic` last) instead of alphabetical taxon name; uncoded/obsolete taxa (mostly inactive series) sort at the end and display an `OBSOLETE` badge in lieu of a KST code.
-  - Depends on: G9, G10 (complete)
-- **[G54]** Subgroup views with many families (e.g. `Typic Haploxerolls`, 32 families) provide optional family-class grouping/filtering (particle size, temperature class, mineralogy, reaction, CEC activity) to organize large family lists.
-  - Depends on: G9 (complete)
 - **[G15]** Hosting and URL scheme serves canonical slugs with URL rewriting for `OSD_Docs/<L>/<NAME>.html` compatibility and redirects for punctuation/casing edge cases.
   - Depends on: G2 (complete)
 

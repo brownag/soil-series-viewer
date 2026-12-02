@@ -10,7 +10,7 @@ import fsp from "node:fs/promises";
 import path from "node:path";
 
 export const CACHE_SCHEMA_VERSION = 1;
-export const DEFAULT_TEMPLATE_VERSION = "v1";
+export const DEFAULT_TEMPLATE_VERSION = "v2";
 
 /**
  * Compute a deterministic SHA-256 hash for a joined series record and template version.

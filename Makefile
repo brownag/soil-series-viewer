@@ -28,8 +28,8 @@ build-sample: ## Build a small sample subset ($(SERIES)) into $(OUT)
 pagefind: ## Index $(OUT) with Pagefind for full-text search
 	npx --yes pagefind --site $(OUT)
 
-serve: ## Serve $(OUT) locally on http://localhost:$(PORT)
-	python3 -m http.server $(PORT) --directory $(OUT)
+serve: ## Serve $(OUT) locally on http://localhost:$(PORT) (with 404.html fallback)
+	$(NODE) src/cli/serve.js --dir $(OUT) --port $(PORT)
 
 clean: ## Remove generated build output ($(OUT))
 	rm -rf $(OUT)

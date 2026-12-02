@@ -15,7 +15,7 @@ test("renderProfileSketch: AMADOR renders valid SVG with accurate 10YR fills", a
   assert.equal(typeof svg, "string");
   assert.match(svg, /^<svg\b/);
   assert.match(svg, /<\/svg>$/);
-  assert.match(svg, /width="140"/);
+  assert.match(svg, /width="200"/);
   // Height follows depth: 4 px per cm plus 80 px padding, between 320 and 640.
   const amadorMaxDepth = Math.max(...records[0].horizons.map((h) => Number(h.bottom)));
   assert.match(svg, new RegExp(`height="${Math.min(640, Math.max(320, amadorMaxDepth * 4 + 80))}"`));
@@ -181,28 +181,105 @@ test("renderProfileSketch: forwards width, height, and mode options to renderSta
   assert.ok(!svg.includes("Depth (cm)"));
 });
 
-test("renderProfileSketch: thin horizons get leader labels, thick horizons stay inside", () => {
+test("renderProfileSketch: thin horizons (< 12px) get leader labels without inside labels", () => {
   const record = {
     key: "THIN_LEADER_TEST",
     name: "THIN_LEADER_TEST",
     horizons: [
       { name: "A", top: 0, bottom: 60, moist_hue: "10YR", moist_value: 4, moist_chroma: 2 },
-      // 4 cm on a 150 cm pedon at 320 px is about 6 px, below the 8 px inside-label threshold
+      // 4 cm on a 150 cm pedon at 320 px (240 px plot area) is 6.4 px (< 12 px inside threshold)
       { name: "Bt1", top: 60, bottom: 64, moist_hue: "10YR", moist_value: 5, moist_chroma: 4 },
-      { name: "C", top: 65, bottom: 150, moist_hue: "2.5Y", moist_value: 7, moist_chroma: 4 },
+      { name: "C", top: 64, bottom: 150, moist_hue: "2.5Y", moist_value: 7, moist_chroma: 4 },
     ],
   };
 
-  // Pin the height so the thin horizon stays under the 8 px inside-label threshold.
+  // Pin the height so the thin horizon stays under the 12 px inside-label threshold.
   const { svg } = renderProfileSketch(record, { height: 320 });
 
-  assert.match(svg, /class="annotation-leader"/, "expected a leader line for the thin Bt1 horizon");
+  assert.match(svg, /class="horizon-leader"/, "expected a leader line for the thin Bt1 horizon");
   assert.match(svg, />Bt1<\/text>/, "expected the thin horizon ID to be drawn as a leader label");
+  assert.doesNotMatch(
+    svg,
+    /font-weight="bold"[^>]*>Bt1<\/text>/,
+    "thin horizon must not also draw an inside bold label"
+  );
+  assert.equal((svg.match(/>Bt1<\/text>/g) || []).length, 1);
+
   // Thick horizons keep their inside label and do not get a leader.
-  assert.match(svg, />A<\/text>/);
-  assert.match(svg, />C<\/text>/);
-  const leaderCount = (svg.match(/class="annotation-leader"/g) || []).length;
+  assert.match(svg, /font-weight="bold"[^>]*>A<\/text>/);
+  assert.match(svg, /font-weight="bold"[^>]*>C<\/text>/);
+  const leaderCount = (svg.match(/class="horizon-leader"/g) || []).length;
   assert.equal(leaderCount, 1, "only the thin horizon should get a leader");
+});
+
+test("renderProfileSketch: 14.7px-tall horizon gets inside label and no duplicate leader", () => {
+  const record = {
+    key: "BLACKLOCK_LIKE",
+    name: "BLACKLOCK_LIKE",
+    horizons: [
+      { name: "A", top: 0, bottom: 10, moist_hue: "10YR", moist_value: 3, moist_chroma: 1 },
+      // 6.125 cm on a 100 cm pedon at 320 px (240 px plot area) is exactly 14.7 px
+      { name: "Bh", top: 10, bottom: 16.125, moist_hue: "10YR", moist_value: 2, moist_chroma: 1 },
+      { name: "C", top: 16.125, bottom: 100, moist_hue: "2.5Y", moist_value: 6, moist_chroma: 3 },
+    ],
+  };
+
+  const { svg } = renderProfileSketch(record, { height: 320 });
+
+  assert.match(svg, /font-weight="bold"[^>]*>Bh<\/text>/, "14.7px Bh horizon should label inside");
+  assert.equal((svg.match(/>Bh<\/text>/g) || []).length, 1, "Bh must not be duplicated");
+  assert.doesNotMatch(
+    svg,
+    /class="horizon-leader"/,
+    "14.7px Bh horizon must not emit a leader line"
+  );
+});
+
+test("renderProfileSketch: long horizon name gets leader label cleanly", () => {
+  const record = {
+    key: "LONG_NAME_TEST",
+    name: "LONG_NAME_TEST",
+    horizons: [
+      { name: "A", top: 0, bottom: 20, moist_hue: "10YR", moist_value: 4, moist_chroma: 2 },
+      { name: "2Btkqmb1", top: 20, bottom: 60, moist_hue: "7.5YR", moist_value: 5, moist_chroma: 6 },
+      { name: "C", top: 60, bottom: 100, moist_hue: "2.5Y", moist_value: 7, moist_chroma: 3 },
+    ],
+  };
+
+  const { svg } = renderProfileSketch(record);
+
+  assert.match(svg, /width="200"/);
+  assert.match(svg, /class="horizon-leader"/, "expected leader line for long 2Btkqmb1 name");
+  assert.match(svg, />2Btkqmb1<\/text>/, "expected leader label for 2Btkqmb1");
+  assert.doesNotMatch(
+    svg,
+    /font-weight="bold"[^>]*>2Btkqmb1<\/text>/,
+    "long horizon name must not overflow inside the profile bar"
+  );
+  assert.equal((svg.match(/class="horizon-leader"/g) || []).length, 1);
+  assert.match(svg, /font-weight="bold"[^>]*>A<\/text>/);
+  assert.match(svg, /font-weight="bold"[^>]*>C<\/text>/);
+});
+
+test("renderProfileSketch: nameless horizons render without throwing", () => {
+  const record = {
+    key: "NAMELESS_TEST",
+    name: "NAMELESS_TEST",
+    horizons: [
+      { name: "", top: 0, bottom: 2, moist_hue: "10YR", moist_value: 4, moist_chroma: 2 },
+      { name: undefined, top: 2, bottom: 5, moist_hue: "10YR", moist_value: 5, moist_chroma: 3 },
+      { name: "", top: 5, bottom: 50, moist_hue: "10YR", moist_value: 6, moist_chroma: 3 },
+      { name: undefined, top: 50, bottom: 100, moist_hue: "2.5Y", moist_value: 7, moist_chroma: 4 },
+    ],
+  };
+
+  const { svg, omittedHorizons } = renderProfileSketch(record, { height: 320 });
+
+  assert.deepEqual(omittedHorizons, []);
+  assert.equal(typeof svg, "string");
+  assert.match(svg, /^<svg\b/);
+  assert.match(svg, /<\/svg>$/);
+  assert.doesNotMatch(svg, /class="horizon-leader"/);
 });
 
 test("renderProfileSketch: sketch height scales with profile depth, minimum 320", () => {

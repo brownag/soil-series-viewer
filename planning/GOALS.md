@@ -30,16 +30,39 @@ Source State: `planning/STATE_6.md` (Orchestrations 1–6 complete)
 
 ## Circled Goal (Active)
 
-*(None — run `/magic-wand` to select the next bottleneck goal.)*
+- **[G35]** Same-origin multi-app URL & deep-link contract (`docs/cross-site-urls.md`) is documented for hosting on `openssurgo.org` as `/` (`soillite`), `/OSD` (`soil-series-viewer`), and `/DST` (`DST`) — with configurable base paths for standalone/GitHub Pages deploys, subpath-safe `sw.js`/`manifest.json` scopes, and `G15` canonical series/taxon URLs (`OSD_Docs/<L>/<NAME>.html` compat + punctuation/casing redirects).
+  - Why now: Locking the unified `openssurgo.org` (`/`, `/OSD`, `/DST`) URL & subpath contract eliminates CORS friction for `/api/series/{name}` and immediately unblocks parallel work on `DST` (`G36`), `soillite` (`G37`), outbound/inbound cross-links (`G26`, `G38`, `G40`), live SSURGO series embeds (`G39`), and shared navigation (`G41`).
+  - Exit criteria: `docs/cross-site-urls.md` defines canonical `/`, `/OSD`, `/DST` paths, query params, encoding/casing rules, and PWA subpath scopes; `make test` passes canonical slug/redirect tests in `soil-series-viewer`.
+  - First action: Hand `[G35]`–`[G41]` to `plan-wave` to lock URL templates against `../DST/index.html` and `../soillite/core/app.py` and draft the cross-repo execution plan.
+
+- **[G33]** *(Orthogonal)* `renderProfileSketch()` adopts `SoilProfiles.js 0.4.0` native `horizonLabelLeaders: true` and removes the manual `INSIDE_LABEL_MIN_PX` / `depthAnnotations` / `ANNOTATED_SKETCH_WIDTH` workaround in `src/render/profile-sketch.js`, with unit tests covering thin horizons, long ("alphabet soup") horizon names, and nameless horizons.
+  - Why now: `SoilProfiles.js 0.4.0` (`fix/nameless-horizons`) vertically centers inside labels at `>= 12px` and provides native stacked leader labels with auto-sized columns, making the `15px` workaround redundant and slightly out of sync.
+  - Exit criteria: `node --test test/profile-sketch.test.js` passes against `SoilProfiles.js 0.4.0` with no manual `depthAnnotations` workaround in `src/render/profile-sketch.js`.
+  - First action: Plan and execute Orchestration 7 covering G33, G34, G18 closure, and G15.
+
+## Sequenced Goals (Dependency DAG)
+
+- **[G36]** `../DST` (`humus.rocks/DST`) parses `?taxon=<code>` (and taxon name fallback) on load to preselect/key out the taxon in `index.html`.
+  - Depends on: G35
+- **[G37]** `../soillite` (`openssurgo.org/`) supports `?series=<name>` frontend deep-linking to zoom/select a series, routes/proxies `/OSD` and `/DST` subpaths cleanly, and exposes same-origin `GET /api/series/{name}` for `/OSD`.
+  - Depends on: G35
+- **[G26]** `soil-series-viewer` (`/OSD`) series pages and taxonomy explorer nodes render verified "Key it out in DST" deep links to `/DST/?taxon=<code>` (configurable base URL).
+  - Depends on: G35, G36
+- **[G38]** `soil-series-viewer` (`/OSD`) series pages render verified outbound "View extent on OpenSSURGO" links to `/?series=<name>` (configurable base URL).
+  - Depends on: G35, G37
+- **[G40]** `../soillite` (`/`) and `../DST` (`/DST`) link series names and taxa back to `/OSD` canonical URLs.
+  - Depends on: G35
+- **[G39]** `soil-series-viewer` (`/OSD`) series pages progressively enhance with live same-origin extent/summary data from `/api/series/{name}` (with offline/error fallback).
+  - Depends on: G37, G38
+- **[G41]** Shared cross-site navigation links in header/footer across `soil-series-viewer`, `openssurgo.org`, and `humus.rocks/DST`.
+  - Depends on: G35
+- **[G34]** CI workflows (`.github/workflows/{test,build-and-deploy}.yml`) and `src/lib/soil-profiles.js` pin or verify the minimum `SoilProfiles.js` ref/version (`>= 0.4.0`) so upstream changes cannot silently drift or break builds.
+  - Depends on: None (enables safe CI rollout of G33 once `SoilProfiles.js 0.4.0` is merged/tagged).
 
 ## Independent Backlog
 
 - **[G15]** Hosting and URL scheme serves canonical slugs with URL rewriting for `OSD_Docs/<L>/<NAME>.html` compatibility and redirects for punctuation/casing edge cases.
   - Depends on: G2 (complete)
-- **[G18]** `SoilProfiles.js` upstream fixes:
-  - Update `parseOSDJson` to unwrap nested `HORIZONS` and sync vendored bundles in `soillite` and `geolibre-plugin-soillite`.
-  - Implement `leader: true` annotation rendering (`class="annotation-leader"` lines + vertical de-overlapping for adjacent thin horizons).
-  - Handle long "alphabet soup" horizon designations (`name.length > 5`, e.g., `2Btkqmb1`) by auto-widening `profileWidth` or suppressing inside text and routing to a right-hand leader label.
 
 ## Deferred
 
@@ -56,9 +79,10 @@ Source State: `planning/STATE_6.md` (Orchestrations 1–6 complete)
 
 ## Blocked / Pruned
 
-- **[G26]** "Key it out" deep link into DST preselecting the series taxon.
-  - Status: Blocked / External Watch
-  - Reason: Upstream DST does not yet support `?taxon=<code>` URL state.
+- **[G18]** `SoilProfiles.js` vendored bundle sync in external repos (`soillite`, `geolibre-plugin-soillite`).
+  - Status: Blocked / External Watch (core `SoilProfiles.js` items — `parseOSDJson` nested `HORIZONS`, `leader: true` annotations, and `horizonLabelLeaders` for thin/narrow horizons — completed in `SoilProfiles.js` `0.3.1`/`0.4.0`).
+  - Reason: Vendored bundle updates live in external repositories outside `soil-series-viewer`.
+
 - **[G27]** Structured Range in Characteristics (RIC) tables on series pages.
   - Status: Blocked / External Watch
   - Reason: Waiting on upstream SKB `osd-ric-dev2` branch merge to `main`.

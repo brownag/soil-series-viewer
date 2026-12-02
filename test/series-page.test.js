@@ -76,9 +76,13 @@ test("renderSeriesPage: AMADOR matches reference OSD anatomy, headers, sections,
     "sketch slot should be omitted when sketchSvg is not provided"
   );
 
-  // Download links for raw .txt and .json
+  // Download links for raw .txt, .json, and standalone .html export
   assert.match(html, /href="AMADOR\.txt"/);
   assert.match(html, /href="AMADOR\.json"/);
+  assert.match(
+    html,
+    /<button type="button" class="osd-download-btn no-print" data-export-html="AMADOR\.html">Profile HTML \(\.html\)<\/button>/
+  );
 
   // Title, header metadata, H1, and footer aligned with reference capture
   assert.match(
@@ -225,7 +229,10 @@ test("renderSeriesPage: handles missing sections, empty horizons, and SC-only re
   assert.ok(scOnlyHtml.includes("LOCATION SC ONLY SERIES"));
   assert.ok(scOnlyHtml.includes("Inactive Series"));
   assert.ok(scOnlyHtml.includes("COARSE-LOAMY, MIXED, MESIC TYPIC HAPLOXEROLLS"));
-  assert.ok(!scOnlyHtml.includes("osd-downloads"));
+  assert.ok(scOnlyHtml.includes("osd-downloads"));
+  assert.ok(scOnlyHtml.includes('data-export-html="SC_ONLY_SERIES.html"'));
+  assert.ok(!scOnlyHtml.includes('download="SC_ONLY_SERIES.txt"'));
+  assert.ok(!scOnlyHtml.includes('download="SC_ONLY_SERIES.json"'));
 
   assert.equal(NSSH_SECTIONS.length, 14);
 });

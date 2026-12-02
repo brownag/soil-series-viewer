@@ -110,7 +110,7 @@ test("buildSite --incremental skips unchanged series on second pass and rebuilds
       seriesFilter: ["AMADOR", "MT._AIRY"],
       outDir: tmpDir,
       incremental: true,
-      templateVersion: "v2",
+      templateVersion: "bumped",
     });
     assert.equal(pass4.rebuiltCount, 2);
     assert.equal(pass4.skippedCount, 0);

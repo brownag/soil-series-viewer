@@ -5,6 +5,7 @@
  */
 
 import { linkSeriesNames } from "./cross-links.js";
+import { addMunsellSwatches } from "./munsell-swatches.js";
 import { buildTaxonBreadcrumb } from "../index/taxonomy-tree.js";
 import { buildPagefindMetaHtml } from "../index/pagefind.js";
 import { buildInteractiveProfileData } from "./profile-interactive-data.js";
@@ -191,7 +192,7 @@ function renderTypicalPedonSection(label, content, horizons, sketchSvg) {
   return [
     `  <section class="osd-section osd-pedon-layout" id="typical-pedon">`,
     `    <div class="osd-pedon-text">`,
-    `      <strong class="osd-section-label">${escapeHtml(label)}:</strong>${introHtml}${horizonsHtml}`,
+    `      <strong class="osd-section-label">${escapeHtml(label)}:</strong>${addMunsellSwatches(introHtml + horizonsHtml)}`,
     `    </div>${sketchHtml}`,
     `  </section>`,
   ].join("\n");
@@ -214,7 +215,7 @@ function renderStandardSection(sectionKey, label, content, linkIndex = null, sel
       ? linkSeriesNames(content, linkIndex, selfKey)
       : formatMultilineHtml(content);
   const separator = content.includes("\n") ? "<br>\n    " : " ";
-  return `  <section class="osd-section" id="${escapeHtml(id)}">\n    <strong class="osd-section-label">${escapeHtml(label)}:</strong>${separator}${body}\n  </section>`;
+  return `  <section class="osd-section" id="${escapeHtml(id)}">\n    <strong class="osd-section-label">${escapeHtml(label)}:</strong>${separator}${addMunsellSwatches(body)}\n  </section>`;
 }
 
 /**

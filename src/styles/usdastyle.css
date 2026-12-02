@@ -607,3 +607,16 @@ a.osd-series-link:hover {
     break-inside: avoid;
   }
 }
+
+/* Inline Munsell color chip before each notation in narrative text */
+.munsell-chip {
+  display: inline-block;
+  width: 0.85em;
+  height: 0.85em;
+  margin-right: 0.2em;
+  vertical-align: -0.1em;
+  border: 1px solid #555;
+  border-radius: 2px;
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}

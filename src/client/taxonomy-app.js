@@ -689,6 +689,10 @@ export async function initTaxonomyApp(options = {}) {
         selectEl.addEventListener("change", () => {
           state.familyView[field] = typeof selectEl.value === "string" ? selectEl.value : "";
           renderRoute();
+          const nextEl = getControl(id);
+          if (nextEl && typeof nextEl.focus === "function") {
+            nextEl.focus();
+          }
         });
       }
     }
@@ -700,6 +704,10 @@ export async function initTaxonomyApp(options = {}) {
         state.familyView.temp = "";
         state.familyView.ps = "";
         renderRoute();
+        const fallbackEl = getControl("tax-family-group");
+        if (fallbackEl && typeof fallbackEl.focus === "function") {
+          fallbackEl.focus();
+        }
       });
     }
   }

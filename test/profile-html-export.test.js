@@ -294,3 +294,27 @@ test("triggerHtmlDownload creates a UTF-8 HTML Blob, clicks download link, and r
 test("triggerHtmlDownload returns false when DOM or URL APIs are unavailable", () => {
   assert.equal(triggerHtmlDownload("<html></html>", "test.html", null, null, null), false);
 });
+
+test("buildStandaloneProfileHtml preserves narrative words like only/one and unwraps relative links", () => {
+  const doc = {
+    title: "AMADOR SERIES",
+    querySelector(selector) {
+      if (selector === ".osd-narrative") {
+        return {
+          outerHTML:
+            '<div class="osd-narrative" onclick="alert(1)">' +
+            '<p>These soils occur only on one terrace. Competing: <a href="../A/AUBURN.html">AUBURN</a> ' +
+            'and <a href="https://example.org/ref">Ref</a>.</p>' +
+            "</div>",
+        };
+      }
+      return null;
+    },
+  };
+  const html = buildStandaloneProfileHtml(doc);
+  assert.ok(html.includes("These soils occur only on one terrace."));
+  assert.ok(!html.includes("onclick"));
+  assert.ok(!html.includes("../A/AUBURN.html"));
+  assert.ok(html.includes("<span>AUBURN</span>"));
+  assert.ok(html.includes('href="https://example.org/ref"'));
+});

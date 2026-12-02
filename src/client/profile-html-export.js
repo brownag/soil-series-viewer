@@ -375,13 +375,20 @@ function stripInteractiveMarkup(html) {
     }
   );
   cleaned = cleaned.replace(
-    /(<nav\b[^>]*\bosd-taxon-breadcrumb\b[^>]*>)([\s\S]*?)(<\/nav>)/gi,
-    (_m, open, inner, close) =>
-      `${open}${inner.replace(/<a\b[^>]*>([\s\S]*?)<\/a>/gi, "<span>$1</span>")}${close}`
+    /<a\b([^>]*\bhref\s*=\s*(?:"([^"]*)"|'([^']*)')[^>]*)>([\s\S]*?)<\/a>/gi,
+    (match, _attrs, dqHref, sqHref, inner) => {
+      const href = (dqHref ?? sqHref ?? "").trim();
+      if (/^(?:https?:\/\/|mailto:|#)/i.test(href)) {
+        return match;
+      }
+      return `<span>${inner}</span>`;
+    }
   );
-  cleaned = cleaned.replace(
-    /\s+(?:data-pagefind-[a-z-]+|tabindex|on[a-z]+)(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+))?/gi,
-    ""
+  cleaned = cleaned.replace(/<[a-z][^>]*>/gi, (tag) =>
+    tag.replace(
+      /\s+(?:data-pagefind-[a-z-]+|tabindex|on[a-z]+)(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+))?/gi,
+      ""
+    )
   );
   return cleaned.trim();
 }

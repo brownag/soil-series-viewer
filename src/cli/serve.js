@@ -89,7 +89,7 @@ export function createStaticServer(rootDir) {
     const filePath = await resolveFile(resolvedRoot, pathname);
 
     if (filePath?.redirect) {
-      res.writeHead(301, { Location: pathname + "/" + url.slice(pathname.length) });
+      res.writeHead(301, { Location: pathname.replace(/^\/+/, "/") + "/" + url.slice(pathname.length) });
       res.end();
       return;
     }

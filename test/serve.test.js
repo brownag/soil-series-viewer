@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
+import http from "node:http";
 import os from "node:os";
 import path from "node:path";
 import { createStaticServer } from "../src/cli/serve.js";
@@ -17,6 +18,15 @@ test("serve: directory redirect, index, file, and 404 fallback", async () => {
     const redir = await fetch(`${base}/taxonomy?q=1`, { redirect: "manual" });
     assert.equal(redir.status, 301);
     assert.equal(redir.headers.get("location"), "/taxonomy/?q=1");
+    const dblLocation = await new Promise((resolve, reject) => {
+      http
+        .get({ port: server.address().port, path: "//taxonomy" }, (res) => {
+          res.resume();
+          resolve(res.headers.location);
+        })
+        .on("error", reject);
+    });
+    assert.equal(dblLocation, "/taxonomy/");
     assert.equal(await (await fetch(`${base}/taxonomy/`)).text(), "tax");
     const nf = await fetch(`${base}/nope`);
     assert.equal(nf.status, 404);

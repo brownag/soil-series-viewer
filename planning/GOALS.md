@@ -30,16 +30,20 @@ Source State: `planning/STATE_6.md` (Orchestrations 1–6 complete)
 
 ## Circled Goal (Active)
 
-*(None — run `/magic-wand` to select the next bottleneck goal.)*
+- **[G33]** `renderProfileSketch()` adopts `SoilProfiles.js 0.4.0` native `horizonLabelLeaders: true` and removes the manual `INSIDE_LABEL_MIN_PX` / `depthAnnotations` / `ANNOTATED_SKETCH_WIDTH` workaround in `src/render/profile-sketch.js`, with unit tests covering thin horizons, long ("alphabet soup") horizon names, and nameless horizons.
+  - Why now: `SoilProfiles.js 0.4.0` (`fix/nameless-horizons`) vertically centers inside labels at `>= 12px` and provides native stacked leader labels with auto-sized columns, making the `15px` workaround redundant and slightly out of sync.
+  - Exit criteria: `node --test test/profile-sketch.test.js` passes against `SoilProfiles.js 0.4.0` with no manual `depthAnnotations` workaround in `src/render/profile-sketch.js`.
+  - First action: Plan and execute Orchestration 7 covering G33, G34, G18 closure, and G15.
+
+## Sequenced Goals (Dependency DAG)
+
+- **[G34]** CI workflows (`.github/workflows/{test,build-and-deploy}.yml`) and `src/lib/soil-profiles.js` pin or verify the minimum `SoilProfiles.js` ref/version (`>= 0.4.0`) so upstream changes cannot silently drift or break builds.
+  - Depends on: None (enables safe CI rollout of G33 once `SoilProfiles.js 0.4.0` is merged/tagged).
 
 ## Independent Backlog
 
 - **[G15]** Hosting and URL scheme serves canonical slugs with URL rewriting for `OSD_Docs/<L>/<NAME>.html` compatibility and redirects for punctuation/casing edge cases.
   - Depends on: G2 (complete)
-- **[G18]** `SoilProfiles.js` upstream fixes:
-  - Update `parseOSDJson` to unwrap nested `HORIZONS` and sync vendored bundles in `soillite` and `geolibre-plugin-soillite`.
-  - Implement `leader: true` annotation rendering (`class="annotation-leader"` lines + vertical de-overlapping for adjacent thin horizons).
-  - Handle long "alphabet soup" horizon designations (`name.length > 5`, e.g., `2Btkqmb1`) by auto-widening `profileWidth` or suppressing inside text and routing to a right-hand leader label.
 
 ## Deferred
 
@@ -55,6 +59,10 @@ Source State: `planning/STATE_6.md` (Orchestrations 1–6 complete)
   - Trigger: G21 extent polygons + external PRISM raster pipeline approved.
 
 ## Blocked / Pruned
+
+- **[G18]** `SoilProfiles.js` vendored bundle sync in external repos (`soillite`, `geolibre-plugin-soillite`).
+  - Status: Blocked / External Watch (core `SoilProfiles.js` items — `parseOSDJson` nested `HORIZONS`, `leader: true` annotations, and `horizonLabelLeaders` for thin/narrow horizons — completed in `SoilProfiles.js` `0.3.1`/`0.4.0`).
+  - Reason: Vendored bundle updates live in external repositories outside `soil-series-viewer`.
 
 - **[G26]** "Key it out" deep link into DST preselecting the series taxon.
   - Status: Blocked / External Watch

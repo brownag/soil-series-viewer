@@ -453,3 +453,26 @@ test("buildQaReport: aggregates Map and plain-object inputs deterministically wi
   const defaultReport = buildQaReport(records, issueMap);
   assert.match(defaultReport.generatedAt, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/);
 });
+
+test("G58: Established series with null SC mlraoffice get SC-OFFICE with the OSD office as evidence", () => {
+  const office = { section: "SOIL SURVEY REGIONAL OFFICE (SSRO) RESPONSIBLE", content: " Wasilla,  Alaska. " };
+  const base = makeCleanRecord({ key: "AAGIAK", status: "Established" });
+  const flagged = { ...base, sc: { mlraoffice: null }, skb: { ...base.skb, "REGIONAL OFFICE": office } };
+
+  const [issue] = detectRecordIssues(flagged);
+  assert.equal(issue.code, "SC-OFFICE");
+  assert.equal(issue.evidence, "Wasilla, Alaska");
+  assert.match(issue.summary, /OSD names Wasilla, Alaska\.$/);
+
+  const noOsd = detectRecordIssues({ ...flagged, skb: base.skb });
+  assert.equal(noOsd[0].evidence, null);
+  assert.deepEqual(detectRecordIssues({ ...flagged, sc: { mlraoffice: "davis, ca" } }), []);
+  assert.deepEqual(detectRecordIssues({ ...flagged, status: "Tentative" }), []);
+
+  const report = buildQaReport([flagged, { key: "OTHER" }], new Map([
+    ["AAGIAK", detectRecordIssues(flagged)],
+    ["OTHER", [{ code: "SC-OFFICE", severity: "info", summary: "s", evidence: null }]],
+  ]));
+  assert.deepEqual(report.seriesByCode["SC-OFFICE"], ["AAGIAK", "OTHER"]);
+  assert.deepEqual(report.evidenceByCode, { "SC-OFFICE": { AAGIAK: "Wasilla, Alaska" } });
+});

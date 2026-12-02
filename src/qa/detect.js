@@ -74,6 +74,22 @@ export function detectRecordIssues(record) {
     });
   }
 
+  // G58: NASIS leaves `mlraoffice` blank for some Established series; the OSD
+  // "SSRO responsible" line (SKB `REGIONAL OFFICE`) names the office as evidence.
+  if (record.status === "Established" && !record.sc?.mlraoffice) {
+    const content = record.skb?.["REGIONAL OFFICE"]?.content;
+    const osdOffice =
+      typeof content === "string" ? content.replace(/\s+/g, " ").trim().replace(/\.$/, "") || null : null;
+    issues.push({
+      code: "SC-OFFICE",
+      severity: "info",
+      evidence: osdOffice,
+      summary: osdOffice
+        ? `Established series has no SC Regional Office (mlraoffice); the OSD names ${osdOffice}.`
+        : "Established series has no SC Regional Office (mlraoffice).",
+    });
+  }
+
   const horizons = Array.isArray(record.horizons)
     ? record.horizons
     : Array.isArray(record.skb?.HORIZONS)

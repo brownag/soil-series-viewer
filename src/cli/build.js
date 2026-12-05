@@ -456,6 +456,16 @@ export async function buildSite(options = {}) {
   const prevCache = incremental ? loadBuildCache(resolvedCachePath) : null;
   const nextHashes = incremental ? { ...prevCache.hashes } : {};
 
+  // Full builds drop pages for series no longer published (deleted from SC),
+  // which an incremental build restored from cache would otherwise keep.
+  // When any series is pruned, invalidate the cache for this run so retained
+  // pages rebuild without dangling competing-series or cross-links.
+  const isFullBuild = !(seriesFilter?.length > 0) && typeof limit !== "number";
+  const prunedKeys =
+    isFullBuild && records.length > 0 ? await pruneUnpublished(osdDocsRoot, records) : [];
+  for (const key of prunedKeys) delete nextHashes[key];
+  const effectivePrevCache = prunedKeys.length > 0 ? null : prevCache;
+
   let builtCount = 0;
   let rebuiltCount = 0;
   let skippedCount = 0;
@@ -474,7 +484,7 @@ export async function buildSite(options = {}) {
         if (incremental) {
           const seriesHash = computeSeriesHash(record, templateVersion);
           nextHashes[record.key] = seriesHash;
-          if (!shouldRebuildSeries(record.key, seriesHash, prevCache, htmlDest)) {
+          if (!shouldRebuildSeries(record.key, seriesHash, effectivePrevCache, htmlDest)) {
             skippedCount++;
             return;
           }
@@ -521,13 +531,6 @@ export async function buildSite(options = {}) {
       })
     );
   }
-
-  // Full builds drop pages for series no longer published (deleted from SC),
-  // which an incremental build restored from cache would otherwise keep.
-  const isFullBuild = !(seriesFilter?.length > 0) && typeof limit !== "number";
-  const prunedKeys =
-    isFullBuild && records.length > 0 ? await pruneUnpublished(osdDocsRoot, records) : [];
-  for (const key of prunedKeys) delete nextHashes[key];
 
   if (incremental) {
     await saveBuildCache(resolvedCachePath, {

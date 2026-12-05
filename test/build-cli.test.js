@@ -266,6 +266,14 @@ test("G56: SKB-only series are reported, not published, and pruned from a restor
   const cache = JSON.parse(await fsp.readFile(path.join(outDir, ".build-cache.json"), "utf8"));
   assert.deepEqual(Object.keys(cache.hashes), ["AMADOR"]);
 
+  // When a previously published series is pruned, retained cached pages rebuild
+  // so competing-series and cross-links do not point to deleted pages.
+  await fsp.writeFile(path.join(outDir, "OSD_Docs/D/DROPPED2.html"), "stale");
+  const rebuildSummary = await buildSite({ scPath, skbDir, outDir, incremental: true });
+  assert.deepEqual(rebuildSummary.prunedKeys, ["DROPPED2"]);
+  assert.equal(rebuildSummary.rebuiltCount, 1);
+  assert.equal(rebuildSummary.skippedCount, 0);
+
   // G57: fixture sources are not git checkouts, so snapshot dates are null.
   const qa = JSON.parse(await fsp.readFile(path.join(outDir, "data/qa-report.json"), "utf8"));
   assert.equal(qa.sourceDates.sc, null);

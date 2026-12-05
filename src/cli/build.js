@@ -525,7 +525,8 @@ export async function buildSite(options = {}) {
   // Full builds drop pages for series no longer published (deleted from SC),
   // which an incremental build restored from cache would otherwise keep.
   const isFullBuild = !(seriesFilter?.length > 0) && typeof limit !== "number";
-  const prunedKeys = isFullBuild ? await pruneUnpublished(osdDocsRoot, records) : [];
+  const prunedKeys =
+    isFullBuild && records.length > 0 ? await pruneUnpublished(osdDocsRoot, records) : [];
   for (const key of prunedKeys) delete nextHashes[key];
 
   if (incremental) {

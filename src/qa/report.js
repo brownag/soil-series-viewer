@@ -35,6 +35,7 @@ function lookupIssues(issuesByKey, key) {
  *   recordsWithIssues: number,
  *   countsByCode: Record<string, number>,
  *   seriesByCode: Record<string, string[]>,
+ *   evidenceByCode: Record<string, Record<string, string>>,
  * }}
  */
 export function buildQaReport(records, issuesByKey, options = {}) {
@@ -44,6 +45,7 @@ export function buildQaReport(records, issuesByKey, options = {}) {
 
   const generatedAt = options?.generatedAt ?? new Date().toISOString();
   const seriesSetsByCode = new Map();
+  const evidenceByCode = {};
   let recordsWithIssues = 0;
 
   for (const record of records) {
@@ -70,6 +72,9 @@ export function buildQaReport(records, issuesByKey, options = {}) {
         seriesSetsByCode.set(code, set);
       }
       set.add(key);
+      if (issue.evidence != null) {
+        (evidenceByCode[code] ??= {})[key] = issue.evidence;
+      }
     }
   }
 
@@ -89,5 +94,14 @@ export function buildQaReport(records, issuesByKey, options = {}) {
     recordsWithIssues,
     countsByCode,
     seriesByCode,
+    // Sorted code -> sorted key -> evidence string, for issues that carry one.
+    evidenceByCode: Object.fromEntries(
+      Object.keys(evidenceByCode)
+        .sort()
+        .map((code) => [
+          code,
+          Object.fromEntries(Object.entries(evidenceByCode[code]).sort(([a], [b]) => (a < b ? -1 : 1))),
+        ])
+    ),
   };
 }

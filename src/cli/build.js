@@ -4,6 +4,7 @@
  * index and color-strip shards, and writes `index.html` + `OSD_Docs/<L>/<KEY>.html`.
  */
 
+import { execFileSync } from "node:child_process";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import fsp from "node:fs/promises";
@@ -322,6 +323,9 @@ export async function buildSite(options = {}) {
     seriesFilter,
     limit,
   });
+  if (report.skbOnly > 0) {
+    console.warn(`Skipped ${report.skbOnly} SKB-only series (not in SC).`);
+  }
 
   const resolvedOut = path.resolve(outDir);
   const assetsDir = path.join(resolvedOut, "assets");
@@ -356,7 +360,12 @@ export async function buildSite(options = {}) {
   const searchIndex = buildSearchIndex(records);
   const stripShards = buildColorStripShards(records);
   const shardEntries = Object.entries(stripShards);
-  const homeHtml = renderHomePage({ totalCount: records.length });
+  const sourceDates = {
+    sc: sourceSnapshotDate(scPath),
+    osd: sourceSnapshotDate(osdTxtDir),
+    skb: sourceSnapshotDate(skbDir),
+  };
+  const homeHtml = renderHomePage({ totalCount: records.length, sourceDates });
   const notFoundHtml = renderNotFoundPage({ basePath });
   const manifestJson = buildWebManifest();
   const swStaticFiles = [
@@ -391,7 +400,7 @@ export async function buildSite(options = {}) {
   for (const record of records) {
     issuesByKey.set(record.key, detectRecordIssues(record));
   }
-  const qaReport = buildQaReport(records, issuesByKey);
+  const qaReport = { ...buildQaReport(records, issuesByKey), sourceDates };
 
   await Promise.all([
     fsp.writeFile(path.join(resolvedOut, "index.html"), homeHtml, "utf8"),
@@ -447,6 +456,16 @@ export async function buildSite(options = {}) {
   const prevCache = incremental ? loadBuildCache(resolvedCachePath) : null;
   const nextHashes = incremental ? { ...prevCache.hashes } : {};
 
+  // Full builds drop pages for series no longer published (deleted from SC),
+  // which an incremental build restored from cache would otherwise keep.
+  // When any series is pruned, invalidate the cache for this run so retained
+  // pages rebuild without dangling competing-series or cross-links.
+  const isFullBuild = !(seriesFilter?.length > 0) && typeof limit !== "number";
+  const prunedKeys =
+    isFullBuild && records.length > 0 ? await pruneUnpublished(osdDocsRoot, records) : [];
+  for (const key of prunedKeys) delete nextHashes[key];
+  const effectivePrevCache = prunedKeys.length > 0 ? null : prevCache;
+
   let builtCount = 0;
   let rebuiltCount = 0;
   let skippedCount = 0;
@@ -465,7 +484,7 @@ export async function buildSite(options = {}) {
         if (incremental) {
           const seriesHash = computeSeriesHash(record, templateVersion);
           nextHashes[record.key] = seriesHash;
-          if (!shouldRebuildSeries(record.key, seriesHash, prevCache, htmlDest)) {
+          if (!shouldRebuildSeries(record.key, seriesHash, effectivePrevCache, htmlDest)) {
             skippedCount++;
             return;
           }
@@ -528,6 +547,7 @@ export async function buildSite(options = {}) {
     outDir: resolvedOut,
     builtCount,
     rebuiltCount,
+    prunedKeys,
     skippedCount,
     txtCopied,
     jsonCopied,
@@ -542,6 +562,51 @@ export async function buildSite(options = {}) {
       countsByCode: qaReport.countsByCode,
     },
   };
+}
+
+/**
+ * Date (`YYYY-MM-DD`) of the last git commit touching an upstream file or
+ * directory: the snapshot the build was made from. File mtimes only record
+ * when the repo was cloned. Returns null outside a git checkout.
+ *
+ * @param {string} p
+ * @returns {string|null}
+ */
+export function sourceSnapshotDate(p) {
+  try {
+    const isDir = fs.statSync(p).isDirectory();
+    const out = execFileSync(
+      "git",
+      ["-C", isDir ? p : path.dirname(p), "log", "-1", "--format=%cs", "--", isDir ? "." : path.basename(p)],
+      { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }
+    ).trim();
+    return /^\d{4}-\d{2}-\d{2}$/.test(out) ? out : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Delete `OSD_Docs/<L>/<KEY>.{html,txt,json}` files whose key is not a current record.
+ *
+ * @param {string} osdDocsRoot
+ * @param {Array<{ key: string }>} records
+ * @returns {Promise<string[]>} sorted keys whose files were removed
+ */
+async function pruneUnpublished(osdDocsRoot, records) {
+  const keep = new Set(records.map((r) => r.key));
+  const pruned = new Set();
+  const letters = await fsp.readdir(osdDocsRoot, { withFileTypes: true }).catch(() => []);
+  for (const dir of letters.filter((d) => d.isDirectory())) {
+    const dirPath = path.join(osdDocsRoot, dir.name);
+    for (const file of await fsp.readdir(dirPath)) {
+      const key = file.slice(0, file.lastIndexOf("."));
+      if (!/\.(html|txt|json)$/.test(file) || keep.has(key)) continue;
+      await fsp.rm(path.join(dirPath, file));
+      pruned.add(key);
+    }
+  }
+  return Array.from(pruned).sort();
 }
 
 async function main() {
@@ -563,6 +628,9 @@ async function main() {
     return;
   }
   const summary = await buildSite(args);
+  if (summary.prunedKeys.length > 0) {
+    console.log(`Pruned ${summary.prunedKeys.length} unpublished series.`);
+  }
   console.log(
     `Built ${summary.builtCount} series pages (${summary.txtCopied} txt, ${summary.jsonCopied} json) into ${summary.outDir}`
   );

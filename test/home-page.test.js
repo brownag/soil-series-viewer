@@ -386,3 +386,9 @@ test("initHomeApp hydrates search-index, renders bounded batch, loads strip shar
   assert.ok(fetchedUrls.includes("./data/strips/A.json"));
   controller.destroy();
 });
+
+test("renderHomePage footer lists non-null upstream snapshot dates (G57)", () => {
+  const html = renderHomePage({ sourceDates: { sc: "2026-11-30", osd: null, skb: "2026-12-01" } });
+  assert.match(html, /Data snapshots: SC 2026-11-30 &middot; SKB 2026-12-01<\/footer>/);
+  assert.doesNotMatch(renderHomePage(), /Data snapshots/);
+});

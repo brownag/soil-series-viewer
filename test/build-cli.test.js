@@ -8,10 +8,12 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 
+import { DEFAULT_SC_PATH, DEFAULT_SKB_DIR, loadCorpus } from "../src/loader/index.js";
 import {
   CLIENT_ASSET_FILES,
   buildSite,
   parseCliArgs,
+  sourceSnapshotDate,
 } from "../src/cli/build.js";
 
 const execFileAsync = promisify(execFile);
@@ -226,4 +228,61 @@ test("buildSite invokes pagefindRunner(outDir) when pagefind: true and returns p
   assert.equal(fallbackSummary.pagefindResult.ok, false);
   assert.equal(fallbackSummary.pagefindResult.skipped, true);
   assert.match(fallbackSummary.pagefindResult.reason, /ENOENT/);
+});
+
+test("G56: SKB-only series are reported, not published, and pruned from a restored OSD_Docs", async (t) => {
+  const tmpRoot = await fsp.mkdtemp(path.join(os.tmpdir(), "ssv-build-g56-"));
+  t.after(() => fsp.rm(tmpRoot, { recursive: true, force: true }));
+
+  // Fixture: SC lists only AMADOR; SKB also has DROPPED (deleted from SC).
+  const scLines = (await fsp.readFile(DEFAULT_SC_PATH, "utf8")).split("\n");
+  const amadorLine = scLines.find((l) => l.includes(',"AMADOR",'));
+  assert.ok(amadorLine, "Expected AMADOR row in SCDB.csv");
+  const scPath = path.join(tmpRoot, "SCDB.csv");
+  await fsp.writeFile(scPath, [scLines[0], amadorLine].join("\n") + "\n");
+  const skbDir = path.join(tmpRoot, "skb");
+  const amadorJson = path.join(DEFAULT_SKB_DIR, "A/AMADOR.json");
+  for (const rel of ["A/AMADOR.json", "D/DROPPED.json"]) {
+    await fsp.mkdir(path.join(skbDir, path.dirname(rel)), { recursive: true });
+    await fsp.copyFile(amadorJson, path.join(skbDir, rel));
+  }
+
+  const { records, report } = await loadCorpus({ scPath, skbDir });
+  assert.deepEqual(records.map((r) => r.key), ["AMADOR"]);
+  assert.deepEqual(report.skbOnlyKeys, ["DROPPED"]);
+  const filtered = await loadCorpus({ scPath, skbDir, seriesFilter: ["DROPPED"] });
+  assert.equal(filtered.records.length, 0);
+
+  // Simulate an incremental cache restored from a build that published DROPPED.
+  const outDir = path.join(tmpRoot, "dist");
+  const stale = ["html", "txt", "json"].map((ext) => path.join(outDir, "OSD_Docs/D", `DROPPED.${ext}`));
+  await fsp.mkdir(path.join(outDir, "OSD_Docs/D"), { recursive: true });
+  await Promise.all(stale.map((f) => fsp.writeFile(f, "stale")));
+
+  const summary = await buildSite({ scPath, skbDir, outDir, incremental: true });
+  assert.deepEqual(summary.prunedKeys, ["DROPPED"]);
+  assert.ok(stale.every((f) => !fs.existsSync(f)));
+  assert.ok(fs.existsSync(path.join(outDir, "OSD_Docs/A/AMADOR.html")));
+  const cache = JSON.parse(await fsp.readFile(path.join(outDir, ".build-cache.json"), "utf8"));
+  assert.deepEqual(Object.keys(cache.hashes), ["AMADOR"]);
+
+  // When a previously published series is pruned, retained cached pages rebuild
+  // so competing-series and cross-links do not point to deleted pages.
+  await fsp.writeFile(path.join(outDir, "OSD_Docs/D/DROPPED2.html"), "stale");
+  const rebuildSummary = await buildSite({ scPath, skbDir, outDir, incremental: true });
+  assert.deepEqual(rebuildSummary.prunedKeys, ["DROPPED2"]);
+  assert.equal(rebuildSummary.rebuiltCount, 1);
+  assert.equal(rebuildSummary.skippedCount, 0);
+
+  // G57: fixture sources are not git checkouts, so snapshot dates are null.
+  const qa = JSON.parse(await fsp.readFile(path.join(outDir, "data/qa-report.json"), "utf8"));
+  assert.equal(qa.sourceDates.sc, null);
+  assert.equal(qa.sourceDates.skb, null);
+});
+
+test("G57: sourceSnapshotDate reads the last git commit date of a file or directory", () => {
+  assert.match(sourceSnapshotDate(path.join(REPO_ROOT, "package.json")), /^\d{4}-\d{2}-\d{2}$/);
+  assert.match(sourceSnapshotDate(path.join(REPO_ROOT, "src")), /^\d{4}-\d{2}-\d{2}$/);
+  assert.equal(sourceSnapshotDate(os.tmpdir()), null);
+  assert.equal(sourceSnapshotDate(path.join(REPO_ROOT, "no-such-file")), null);
 });

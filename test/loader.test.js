@@ -180,16 +180,17 @@ test("loader: full-corpus load and coverage report invariants", async () => {
       report.matchedByStatus.Inactive,
     report.matchedTotal
   );
-  assert.equal(
-    records.length,
-    report.matchedTotal + report.scOnly + report.skbOnly
-  );
+  assert.equal(records.length, report.matchedTotal + report.scOnly);
+  // G56: SKB-only keys (series deleted from SC) are reported, never published.
+  assert.equal(report.skbOnlyKeys.length, report.skbOnly);
+  assert.ok(records.every((r) => r.hasSc && r.sc));
+  const published = new Set(records.map((r) => r.key));
+  assert.ok(report.skbOnlyKeys.every((k) => !published.has(k)));
 
   assert.ok(report.matchedByStatus.Established > 23000);
   assert.ok(report.matchedByStatus.Tentative > 1000);
   assert.ok(report.matchedByStatus.Inactive > 200);
   assert.ok(report.scOnly > 1500);
-  assert.ok(report.skbOnly > 0);
 
   const byKey = new Map(records.map((r) => [r.key, r]));
   for (const key of ["AMADOR", "MT._AIRY", "KANA@A"]) {
@@ -198,8 +199,4 @@ test("loader: full-corpus load and coverage report invariants", async () => {
     assert.equal(rec.hasSc, true);
     assert.equal(rec.hasSkb, true);
   }
-
-  const unclassified = records.find((r) => !r.hasSc && r.hasSkb);
-  assert.ok(unclassified, "Expected at least one unclassified SKB-only record");
-  assert.equal(unclassified.status, "Unclassified");
 });

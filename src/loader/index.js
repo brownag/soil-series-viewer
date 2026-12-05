@@ -293,6 +293,7 @@ export async function loadCorpus(options = {}) {
     report: {
       totalRecords: records.length,
       totalSc,
+      // Total SKB JSON files scanned (matched published records + unpublished SKB-only keys).
       totalSkb: totalSkb + skbOnlyKeys.length,
       matchedTotal,
       matchedByStatus,

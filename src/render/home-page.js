@@ -157,7 +157,6 @@ export function renderHomePage(options = {}) {
     `            >`,
     `            <button id="fulltext-search-clear" class="home-clear-btn" type="button" data-fulltext-clear>Clear</button>`,
     `          </div>`,
-    `          <div id="fulltext-search-status" class="fulltext-status" data-fulltext-status role="status" aria-live="polite"></div>`,
     `          <div id="fulltext-search-results" class="fulltext-results" data-fulltext-results></div>`,
     `        </div>`,
     `      </div>`,

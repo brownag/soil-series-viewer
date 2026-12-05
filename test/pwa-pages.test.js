@@ -24,7 +24,7 @@ test("renderHomePage includes PWA head tags, ./sw.js registration, and #fulltext
   assert.doesNotMatch(html, /id="fulltext-search-hint"/);
   assert.match(html, /id="fulltext-search-input"[^>]*data-fulltext-input/);
   assert.match(html, /id="fulltext-search-clear"[^>]*data-fulltext-clear/);
-  assert.match(html, /id="fulltext-search-status"[^>]*data-fulltext-status/);
+  assert.doesNotMatch(html, /id="fulltext-search-status"/);
   assert.match(html, /id="fulltext-search-results"[^>]*data-fulltext-results/);
 
   // Ensure head tags appear before </head> and SW registration appears before </body>

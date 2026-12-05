@@ -236,8 +236,10 @@ test("G56: SKB-only series are reported, not published, and pruned from a restor
 
   // Fixture: SC lists only AMADOR; SKB also has DROPPED (deleted from SC).
   const scLines = (await fsp.readFile(DEFAULT_SC_PATH, "utf8")).split("\n");
+  const amadorLine = scLines.find((l) => l.includes(',"AMADOR",'));
+  assert.ok(amadorLine, "Expected AMADOR row in SCDB.csv");
   const scPath = path.join(tmpRoot, "SCDB.csv");
-  await fsp.writeFile(scPath, [scLines[0], scLines.find((l) => l.includes(',"AMADOR",'))].join("\n") + "\n");
+  await fsp.writeFile(scPath, [scLines[0], amadorLine].join("\n") + "\n");
   const skbDir = path.join(tmpRoot, "skb");
   const amadorJson = path.join(DEFAULT_SKB_DIR, "A/AMADOR.json");
   for (const rel of ["A/AMADOR.json", "D/DROPPED.json"]) {
